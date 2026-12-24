@@ -16,6 +16,7 @@ public class RemoteAimInput : IAimInput
     public Vector2 ScreenPosition => _pointer.Position;
     public bool WasFirePressed { get; private set; }
     public bool IsConnected => Remote != null;
+    public bool IsAiming => _pointer.IsAiming;
 
     public void Rumble() => Remote?.Rumble(HitRumbleMs);
 

@@ -203,14 +203,18 @@ public partial class GameScreen : Screen
                 continue;
             }
 
+            if (_isGameOver && _gameOverSeconds >= RestartDelaySeconds && player.Input!.WasFirePressed) RestartScreen();
+            bool isThrowing = player.TryThrow(seconds, Tuning.Throw);
+            if (!player.Input!.IsAiming)
+            {
+                player.Reticles.Hide();
+                continue;
+            }
+
             var trajectory = player.GetTrajectory(isAlone, Tuning.Throw);
             player.Reticles.Show(trajectory);
 
-            if (_isGameOver)
-            {
-                if (_gameOverSeconds >= RestartDelaySeconds && player.Input!.WasFirePressed) RestartScreen();
-            }
-            else if (player.TryThrow(seconds, Tuning.Throw))
+            if (isThrowing && !_isGameOver)
             {
                 _snowballs.Create(ball =>
                 {

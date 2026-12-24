@@ -14,20 +14,34 @@ public class RemotePointer
     // Hand tremor stays well below it and any real movement goes above it.
     private const float SmoothedDistance = 0.02f;
 
+    // Long enough to ride out a hand passing in front of the bar.
+    private const float HoldSeconds = 0.5f;
+
+    private float _secondsSinceSeen = float.PositiveInfinity;
     private Vector2? _left;
     private Vector2? _right;
 
     /// <summary>0,0 is the top left of the screen and 1,1 the bottom right. Stays put while no light is in view.</summary>
     public Vector2 Position { get; private set; } = new(0.5f, 0.5f);
 
+    /// <summary>False until the sensor bar is seen, and again once it has been out of view for a moment.</summary>
+    public bool IsAiming => _secondsSinceSeen < HoldSeconds;
+
     public void Update(IReadOnlyList<IrPoint> points, float seconds, RemoteTuning tuning)
     {
-        if (!TrackBar(points)) return;
+        if (!TrackBar(points))
+        {
+            _secondsSinceSeen += seconds;
+            return;
+        }
+        bool wasAiming = IsAiming;
+        _secondsSinceSeen = 0f;
 
         var target = ToScreen(_left!.Value, _right!.Value, tuning);
         float distance = Vector2.Distance(target, Position);
         float smoothing = tuning.SmoothingSeconds / (1f + distance / SmoothedDistance);
-        Position = smoothing <= 0f ? target : Vector2.Lerp(Position, target, 1f - MathF.Exp(-seconds / smoothing));
+        // After a gap it starts where the remote points now instead of sliding there.
+        Position = smoothing <= 0f || !wasAiming ? target : Vector2.Lerp(Position, target, 1f - MathF.Exp(-seconds / smoothing));
     }
 
     /// <returns>Whether both ends of the bar are known: seen, or worked out from the one that is seen.</returns>

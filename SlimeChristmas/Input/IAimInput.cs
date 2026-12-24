@@ -13,6 +13,9 @@ public interface IAimInput
 
     bool IsConnected { get; }
 
+    /// <summary>False while <see cref="ScreenPosition"/> is not known, because a remote does not see the sensor bar.</summary>
+    bool IsAiming => true;
+
     /// <summary>A short buzz, where the device can.</summary>
     void Rumble() { }
 }

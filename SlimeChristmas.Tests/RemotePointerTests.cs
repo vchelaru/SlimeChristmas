@@ -48,6 +48,32 @@ public class RemotePointerTests
     }
 
     [Fact]
+    public void IsAiming_OnlyWhileBarIsOrJustWasInView()
+    {
+        var pointer = new RemotePointer();
+        pointer.Update([], 0.016f, Unsmoothed);
+        pointer.IsAiming.ShouldBeFalse();
+
+        pointer.Update([new IrPoint(156, 240, 3), new IrPoint(356, 240, 3)], 0.016f, Unsmoothed);
+        pointer.IsAiming.ShouldBeTrue();
+
+        pointer.Update([], 0.3f, Unsmoothed);
+        pointer.IsAiming.ShouldBeTrue();
+        pointer.Update([], 0.3f, Unsmoothed);
+        pointer.IsAiming.ShouldBeFalse();
+    }
+
+    [Fact]
+    public void Update_BarSeenAgainAfterAGap_JumpsWithoutSmoothing()
+    {
+        var pointer = new RemotePointer();
+
+        pointer.Update([new IrPoint(156, 240, 3), new IrPoint(356, 240, 3)], 0.016f, new RemoteTuning { Sensitivity = 1f, SmoothingSeconds = 5f, VerticalOffset = 0f });
+
+        ShouldBeNear(pointer.Position, new Vector2(0.75f, 0.25f));
+    }
+
+    [Fact]
     public void Update_NoLights_StaysPut()
     {
         var pointer = new RemotePointer();
@@ -88,7 +114,7 @@ public class RemotePointerTests
         var pointer = new RemotePointer();
         var tuning = new RemoteTuning { Sensitivity = 1f, SmoothingSeconds = 0.05f, VerticalOffset = 0f };
 
-        // The pointer starts at the center of the screen.
+        pointer.Update([new IrPoint(412, 384, 3), new IrPoint(612, 384, 3)], 1f / 60f, tuning);
         pointer.Update([new IrPoint(412 - moved, 384, 3), new IrPoint(612 - moved, 384, 3)], 1f / 60f, tuning);
 
         float share = (pointer.Position.X - 0.5f) / (moved / 1024f);

@@ -58,7 +58,7 @@ public class StartScreen : Screen
         bool isPointedAt = ButtonArea.Contains(_mouse.ScreenPosition);
         for (int i = 0; i < _pointers.Length; i++)
         {
-            var input = i < _remoteInputs.Count && _remoteInputs[i].IsConnected ? _remoteInputs[i] : null;
+            var input = i < _remoteInputs.Count && _remoteInputs[i] is { IsConnected: true, IsAiming: true } aiming ? aiming : null;
             _pointers[i].IsVisible = input != null;
             if (input == null) continue;
 
