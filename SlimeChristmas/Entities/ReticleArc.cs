@@ -53,8 +53,8 @@ public class ReticleArc : Entity
         Layer = Game.WorldLayer;
         for (int i = 0; i < MaxBeads; i++)
         {
-            _beadEdges[i] = AddBead(new Color(255, 255, 255, 120));
-            _beads[i] = AddBead(new Color(Color, 190));
+            _beadEdges[i] = AddBead(new Color(255, 255, 255, 70));
+            _beads[i] = AddBead(new Color(Color, 140));
         }
         for (int i = 0; i < Count; i++) _reticles[i] = new SvgDrawing(Game, Game.WorldLayer);
         // On the snow, under everything that stands on it.
