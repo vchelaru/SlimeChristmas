@@ -31,6 +31,7 @@ public partial class GameScreen
         }
         _slimes.DestroyAll();
         _snowballs.DestroyAll();
+        foreach (var present in _presents) present.SetDamage(0f);
         switch (number)
         {
             case 1:
@@ -124,6 +125,17 @@ public partial class GameScreen
                 PlaceSlime(60f, -300f, _presents[1]);
                 _slimes.Instances[0].WearEverything();
                 break;
+            case 24:
+            case 25:
+                _hud.ShowSceneLabel(number == 24 ? "PRESENT DAMAGE 0 TO 3" : "PRESENT DAMAGE 3 TO 6");
+                for (int i = 0; i < _presents.Count; i++) _presents[i].SetDamage((i + (number == 24 ? -0.5f : 2.5f)) / (PresentHealth.Stages - 1));
+                break;
+            case 26:
+                _hud.ShowSceneLabel("SNOW TURNS WITH THE FACE");
+                PlaceSlime(0f, 0f);
+                var snowy = _slimes.Instances[0];
+                snowy.TakeHit(snowy.Center + new Vector3(8f, 4f, 0f));
+                break;
             case 17:
                 _hud.ShowSceneLabel("16 SLIMES");
                 for (int i = 0; i < 16; i++) PlaceSlime(-1000f + 133f * i, -2050f + 560f * (i % 4));
@@ -131,6 +143,7 @@ public partial class GameScreen
                 break;
             case 6:
                 _hud.ShowSceneLabel("GAME OVER");
+                foreach (var present in _presents) present.SetDamage(0.6f);
                 foreach (var present in _presents) PlaceSlime(present.X, World.PresentZ - 200f, present);
                 break;
         }

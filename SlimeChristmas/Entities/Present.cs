@@ -1,6 +1,7 @@
 using System.Numerics;
 using FlatRedBall2;
 using SlimeChristmas.Art;
+using SlimeChristmas.Logic;
 using SlimeChristmas.Screens;
 
 namespace SlimeChristmas.Entities;
@@ -14,11 +15,12 @@ public class Present : Entity
 
     // World units per unit of the art, in which the front is 260 wide.
     private const float ArtScale = 108f / 260f;
-    private const int BiteStages = 6;
 
     private SvgDrawing _drawing = null!;
     private float _shakeSeconds;
     private int _shownStage;
+    private bool _isBeingChewed;
+    private PresentHealth _health = new();
 
     public GameScreen Game { get; set; } = null!;
 
@@ -27,11 +29,8 @@ public class Present : Entity
 
     public bool IsEaten { get; private set; }
 
-    /// <summary>0 is untouched, 1 is fully chewed. Set every frame by the screen.</summary>
-    public float ChewedAmount { get; set; }
-
-    /// <summary>World Y of the top, where a chewing slime sits.</summary>
-    public float TopY => World.GroundY + Height * (1f - 0.6f * ChewedAmount);
+    /// <summary>World Y where a chewing slime sits.</summary>
+    public float TopY => World.GroundY + Height * _health.SeatHeight;
 
     public override void CustomInitialize()
     {
@@ -44,17 +43,32 @@ public class Present : Entity
     public override void CustomActivity(FrameTime time)
     {
         if (IsEaten) return;
-        _shakeSeconds = ChewedAmount > 0f ? _shakeSeconds + time.DeltaSeconds : 0f;
+        _shakeSeconds = _isBeingChewed ? _shakeSeconds + time.DeltaSeconds : 0f;
+        _isBeingChewed = false;
 
-        // The first bite shows at once.
-        int stage = ChewedAmount > 0.02f ? Math.Min(BiteStages - 1, 1 + (int)(ChewedAmount * (BiteStages - 1))) : 0;
+        int stage = _health.Stage;
         if (stage > _shownStage) Game.SpawnPuff(new Vector3(X, TopY, Z + SortOffset), 1f, $"scrap-{Color}");
         _shownStage = stage;
         Show($"present-{Color}-{stage}", MathF.Sin(_shakeSeconds * 45f) * 4f);
     }
 
+    /// <summary>Called every frame by each slime that is on it, so two slimes eat it twice as fast.</summary>
+    public void Chew(float seconds)
+    {
+        _health.Chew(seconds, Game.Tuning.Present.SecondsToEat);
+        _isBeingChewed = true;
+        if (_health.IsEaten) Eat();
+    }
+
+    /// <summary>For scripted scenes.</summary>
+    public void SetDamage(float damage)
+    {
+        _health = new PresentHealth();
+        _health.Chew(damage, secondsToEat: 1f);
+    }
+
     /// <summary>Leaves only torn paper in the snow.</summary>
-    public void Eat()
+    private void Eat()
     {
         IsEaten = true;
         Game.SpawnPuff(new Vector3(X, TopY, Z + SortOffset), 1.1f, $"scrap-{Color}");

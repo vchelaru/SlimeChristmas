@@ -124,6 +124,7 @@ public class Slime : Entity
     {
         PreviousCenter = Center;
         _stateSeconds += time.DeltaSeconds * (State is SlimeState.Hopping or SlimeState.Resting ? Game.SlimeSpeed : 1f);
+        if (State == SlimeState.Chewing) Chew(time.DeltaSeconds);
         UpdateMovement();
         if (Progress >= 1f) FinishState();
         UpdateVisuals(time.DeltaSeconds);
@@ -184,8 +185,8 @@ public class Slime : Entity
             case SlimeState.KnockedBack:
                 Feet = Vector3.Lerp(_moveFrom, _moveTo, Progress) + new Vector3(0f, Arc(30f), 0f);
                 break;
-            case SlimeState.Chewing when _target is { IsEaten: false }:
-                Y = _target.TopY;
+            case SlimeState.Chewing:
+                Y = _target!.TopY;
                 break;
             case SlimeState.Leaving:
                 Y = MathF.Max(World.GroundY, Y - 6f);
@@ -212,21 +213,8 @@ public class Slime : Entity
                 break;
             case SlimeState.Hopping:
                 Game.LeaveTrack(Feet, HalfWidth * Tuning.Scale);
-                if (_target is { IsEaten: false } && Z == World.PresentZ) Enter(SlimeState.Chewing, Tuning.ChewSeconds);
+                if (_target is { IsEaten: false } && Z == World.PresentZ) Enter(SlimeState.Chewing, float.PositiveInfinity);
                 else Rest();
-                break;
-            case SlimeState.Chewing:
-                // Another slime may have finished this present first.
-                if (_target is { IsEaten: false })
-                {
-                    _target.Eat();
-                    Enter(SlimeState.Leaving, Tuning.LeaveSeconds);
-                }
-                else
-                {
-                    Y = World.GroundY;
-                    Rest();
-                }
                 break;
             case SlimeState.Leaving:
             case SlimeState.Defeated:
@@ -234,6 +222,20 @@ public class Slime : Entity
                 Destroy();
                 break;
         }
+    }
+
+    /// <summary>Lasts until the present is gone or a snowball knocks the slime off.</summary>
+    private void Chew(float seconds)
+    {
+        if (_target!.IsEaten)
+        {
+            // Another slime had the last bite.
+            Y = World.GroundY;
+            Rest();
+            return;
+        }
+        _target.Chew(seconds);
+        if (_target.IsEaten) Enter(SlimeState.Leaving, Tuning.LeaveSeconds);
     }
 
     private void SetTarget(Present? target)
@@ -386,8 +388,9 @@ public class Slime : Entity
             float wobble = Math.Clamp(_hatLift.Value, -14f, 26f);
             _hat.Draw(_drawing, Lean(0f, -artHeight * stretch.Y + 14f - MathF.Max(0f, wobble)), lean - 8f - wobble * 0.5f, 0.86f, _hatSwing.Value);
         }
+        // Snow stuck to it turns with the face.
         foreach (var (offset, rotation, snowScale) in _stuckSnow)
-            Draw(ArtLibrary.Get("splat"), offset.X * stretch.X, offset.Y * stretch.Y * artHeight / ArtHeight, rotation, snowScale, snowScale);
+            Draw(ArtLibrary.Get("splat"), glance + offset.X * stretch.X, offset.Y * stretch.Y * artHeight / ArtHeight, rotation, snowScale, snowScale);
     }
 
     /// <summary>Before it comes out, a bit of the hat or two hands show above the shivering snow.</summary>

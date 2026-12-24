@@ -7,6 +7,7 @@ public class Tuning
 {
     public required ThrowTuning Throw { get; init; }
     public required SlimeTuning Slime { get; init; }
+    public required PresentTuning Present { get; init; }
     public required RampTuning Ramp { get; init; }
 
     private static readonly JsonSerializerOptions Options = new()
@@ -47,11 +48,15 @@ public class SlimeTuning
     public required float HopDistance { get; init; }
     public required float KnockbackDistance { get; init; }
     public required float KnockbackSeconds { get; init; }
-    public required float ChewSeconds { get; init; }
     public required float LeaveSeconds { get; init; }
     public required float SpawnNearZ { get; init; }
     public required float SpawnFarZ { get; init; }
     public required float SpawnHalfWidth { get; init; }
+}
+
+public class PresentTuning
+{
+    public required float SecondsToEat { get; init; }
 }
 
 public class RampTuning

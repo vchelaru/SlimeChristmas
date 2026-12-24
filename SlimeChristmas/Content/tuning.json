@@ -29,11 +29,14 @@
     "hopDistance": 465,
     "knockbackDistance": 90,
     "knockbackSeconds": 0.35,
-    "chewSeconds": 2.0,
     "leaveSeconds": 0.8,
     "spawnNearZ": -1500,
     "spawnFarZ": -2400,
     "spawnHalfWidth": 1300
+  },
+  "present": {
+    // How long one slime takes to eat a whole present. Two on it take half as long. Damage never heals.
+    "secondsToEat": 6.0
   },
   "ramp": {
     "firstSpawnSeconds": 1.0,

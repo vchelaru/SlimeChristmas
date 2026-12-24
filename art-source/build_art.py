@@ -181,7 +181,7 @@ class Box:
 GIFTS = dict(
     red=("#ff5d6c", "#dc3a52", "#ff8c95", "#fff2c9", "#e8c77a", "#8f1d33"), yellow=("#ffd04a", "#eda828", "#ffe58c", "#e8456b", "#b92c50", "#94600a"),
     green=("#46c98f", "#27a272", "#86e6b9", "#ffffff", "#c5ddeb", "#0f6146"), blue=("#5a9cff", "#3a78de", "#93c1ff", "#ffd75e", "#e0a92e", "#1d438f"))
-BITE_STAGES = 6
+BITE_STAGES = 7   # PresentHealth.Stages; stage 1 still has its lid, without the bow and with a few nibbles
 
 def bow(ribbon, ribbon_dark, outline):
     q = dict(stroke=outline, stroke_width=5, stroke_linejoin="round")
@@ -199,12 +199,13 @@ def gift(screen_x, colors, stage):
     q = dict(stroke=outline, stroke_width=5, stroke_linejoin="round")
     near, far, middle, half = b.NEAR, b.FAR, (b.NEAR + b.FAR) / 2, .1
     base = b.at(0, 0, near)[1]
-    h = b.HEIGHT * (1 - .6 * stage / (BITE_STAGES - 1))
+    has_lid = stage < 2
+    h = b.HEIGHT * (1 if has_lid else 1 - .6 * stage / (BITE_STAGES - 1))
 
     def bitten(y, x, dip):
         """How far down the edge is bitten at x: a row of round bites with sharp peaks between them."""
         across = ((x + 26) / 52) % 1 * 2 - 1
-        return y + (dip * math.sqrt(1 - across * across) if stage else 0)
+        return y + (dip * math.sqrt(1 - across * across) if not has_lid else 0)
     def face(x0, x1, z, dip):
         """An upright face at depth z whose top edge is bitten."""
         (l, floor), (r, _), top = b.at(x0, 0, z), b.at(x1, 0, z), b.at(x0, h, z)[1]
@@ -212,7 +213,7 @@ def gift(screen_x, colors, stage):
         return [(x, bitten(top, x, dip)) for x in xs] + [(r, floor), (l, floor)]
 
     out = ellipse(0, base + 4, 165, 30, fill="#8fb8e2", opacity=.6)
-    if stage:
+    if not has_lid:
         out += polygon([b.at(b.left, 0, near), b.at(b.left, 0, far), b.at(b.right, 0, far), b.at(b.right, 0, near)], fill=lerp(dark, "#301030", .6))
         far_side = b.left if b.side == b.right else b.right
         out += polygon(face(b.left, b.right, far, 12), fill=lerp(dark, "#301030", .35), **q)
@@ -224,13 +225,18 @@ def gift(screen_x, colors, stage):
     for i in range(3):
         for j in range(4):
             x, y = left + (right - left) * (j + .5) / 4 + (12 if i % 2 else -12), base - 32 - i * 62
-            if abs(x) > 34 and left + 14 < x < right - 14 and y > top + (34 if stage else 14): out += circle(x, y, 9, fill=light)
+            if abs(x) > 34 and left + 14 < x < right - 14 and y > top + (34 if not has_lid else 14): out += circle(x, y, 9, fill=light)
     out += polygon(face(b.center - half, b.center + half, near, 20), fill=ribbon)
-    if stage == 0:
+    if has_lid:
         def flat(x0, x1, z0, z1): return [b.at(x0, h, z0), b.at(x1, h, z0), b.at(x1, h, z1), b.at(x0, h, z1)]
         out += (polygon(flat(b.left, b.right, near, far), fill=light, **q) + polygon(flat(b.left, b.right, middle - half * .7, middle + half * .7), fill=ribbon)
                 + polygon(flat(b.center - half, b.center + half, near, far), fill=ribbon))
-        out += move(bow(ribbon, ribbon_dark, outline), *b.at(b.center, h, middle))
+        if stage == 0: out += move(bow(ribbon, ribbon_dark, outline), *b.at(b.center, h, middle))
+        else:
+            # Bites out of the front edge, each cluster drawn as one hole.
+            bites = [(-92, 2, 17), (-68, 8, 20), (-42, 1, 15), (74, 4, 18), (98, 0, 14)]
+            for x, y, r in bites: out += circle(x, top + y, r, fill="none", stroke=outline, stroke_width=5)
+            for x, y, r in bites: out += circle(x, top + y, r, fill=lerp(dark, "#301030", .5))
     return out + snow_at_base(base)
 
 def leftovers(colors):

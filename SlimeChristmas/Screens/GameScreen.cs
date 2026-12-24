@@ -78,14 +78,6 @@ public partial class GameScreen : Screen
         _snowfall.Update(seconds);
         ResolveSnowballs();
         UpdatePlayers(seconds);
-        foreach (var present in _presents)
-        {
-            present.ChewedAmount = _slimes
-                .Where(slime => slime.State == SlimeState.Chewing && slime.Target == present)
-                .Select(slime => slime.Progress)
-                .DefaultIfEmpty(0f)
-                .Max();
-        }
         _presents.RemoveAll(present => present.IsEaten);
 
         if (_isGameOver)
