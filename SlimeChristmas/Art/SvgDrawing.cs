@@ -15,9 +15,8 @@ namespace SlimeChristmas.Art;
 /// <see cref="End"/>, every time it changes.
 /// </summary>
 /// <remarks>
-/// Gum ignores the camera's perspective, so this works out the scale and place on screen itself. It adds
-/// its own <see cref="GumRenderable"/> instead of using Entity.Add because that positions the visual as if
-/// it were at Z = 0. Once Gum follows the perspective, this projection can go.
+/// This works out the perspective itself. The engine does that for visuals added to an entity, but it
+/// starts a new batch for each depth, and here everything has its own.
 /// </remarks>
 public class SvgDrawing
 {
@@ -45,12 +44,8 @@ public class SvgDrawing
     /// <param name="sortOffset">Added to Z for sorting only.</param>
     public void Begin(Vector3 position, float scale, float tilt = 0f, float sortOffset = 0f)
     {
-        var camera = _screen.Camera;
-        float perspective = World.ScaleAt(position.Z);
-        _origin = new Vector2(
-            camera.OrthogonalWidth / 2f + position.X * perspective,
-            camera.OrthogonalHeight / 2f - position.Y * perspective);
-        _scale = scale * perspective;
+        _origin = World.ToScreen(position);
+        _scale = scale * World.ScaleAt(position.Z);
         _tilt = tilt;
         _renderable.Z = position.Z + sortOffset;
         _count = 0;

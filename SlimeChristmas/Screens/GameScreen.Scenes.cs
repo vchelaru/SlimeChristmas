@@ -38,19 +38,19 @@ public partial class GameScreen
                 break;
             case 2:
                 _hud.ShowSceneLabel("SLIMES AT SEVERAL DEPTHS");
-                SpawnSlime(-620f, -1500f);
-                PlaceSlime(520f, -1300f);
-                PlaceSlime(-420f, -800f);
-                PlaceSlime(330f, -350f);
-                PlaceSlime(-160f, 0f);
+                SpawnSlime(-900f, -2330f);
+                PlaceSlime(800f, -2050f);
+                PlaceSlime(-520f, -1350f);
+                PlaceSlime(370f, -730f);
+                PlaceSlime(-160f, -245f);
                 break;
             case 3:
                 _hud.ShowSceneLabel("SNOWBALL IN FLIGHT");
-                PlaceSlime(0f, -900f);
+                PlaceSlime(0f, -1500f);
                 break;
             case 4:
                 _hud.ShowSceneLabel("HIT SLIME (2 OF 3 HITS)");
-                PlaceSlime(0f, -100f, _presents[1]);
+                PlaceSlime(0f, -245f, _presents[1]);
                 break;
             case 5:
                 _hud.ShowSceneLabel("SLIME CHEWING A PRESENT");
@@ -64,15 +64,15 @@ public partial class GameScreen
                 break;
             case 12:
                 _hud.ShowSceneLabel("SHORT");
-                PlaceSlime(440f, -350f);
+                PlaceSlime(480f, -730f);
                 break;
             case 13:
                 _hud.ShowSceneLabel("ON TARGET");
-                PlaceSlime(440f, -350f);
+                PlaceSlime(480f, -730f);
                 break;
             case 14:
                 _hud.ShowSceneLabel("OVERSHOOT");
-                PlaceSlime(440f, -350f);
+                PlaceSlime(480f, -730f);
                 break;
             case 11:
                 _hud.ShowSceneLabel("TO THE SIDE");
@@ -82,11 +82,11 @@ public partial class GameScreen
                 break;
             case 16:
                 _hud.ShowSceneLabel("LARGE AND SMALL");
-                PlaceSlime(-150f, 300f);
-                PlaceSlime(60f, 100f);
-                PlaceSlime(420f, -300f);
-                PlaceSlime(-500f, -900f);
-                PlaceSlime(150f, -1500f);
+                PlaceSlime(-150f, 170f);
+                PlaceSlime(60f, -105f);
+                PlaceSlime(460f, -660f);
+                PlaceSlime(-600f, -1500f);
+                PlaceSlime(300f, -2330f);
                 break;
             case 18:
                 Engine.Performance.IsEnabled = true;
@@ -98,30 +98,30 @@ public partial class GameScreen
                 break;
             case 20:
                 _hud.ShowSceneLabel("DEPTH ORDER");
-                PlaceSlime(-600f, -500f);
-                PlaceSlime(-440f, -160f);
+                PlaceSlime(-700f, -940f);
+                PlaceSlime(-480f, -470f);
                 PlaceSlime(World.PresentX[1] - 60f, World.PresentZ - 200f, _presents[1]);
                 PlaceSlime(World.PresentX[1] + 60f, World.PresentZ - 200f, _presents[1]);
-                PlaceSlime(150f, 150f, _presents[2]);
-                PlaceSlime(440f, -350f);
-                PlaceSlime(610f, -1000f);
+                PlaceSlime(150f, 0f, _presents[2]);
+                PlaceSlime(480f, -730f);
+                PlaceSlime(760f, -1640f);
                 break;
             case 21:
                 _hud.ShowSceneLabel("THREE PLAYERS");
                 Connect(1, new Vector2(0.52f, 0.4f));
                 Connect(2, new Vector2(0.62f, 0.5f));
-                PlaceSlime(-60f, -500f);
-                PlaceSlime(330f, -250f);
+                PlaceSlime(-60f, -940f);
+                PlaceSlime(360f, -590f);
                 break;
             case 22:
                 _hud.ShowSceneLabel("DEFEATED");
-                PlaceSlime(0f, 0f);
+                PlaceSlime(0f, -245f);
                 var slime = _slimes.Instances[0];
                 for (int i = 0; i < Tuning.Slime.Hits; i++) slime.TakeHit(slime.Center + new Vector3(25f * i - 25f, 0f, 0f));
                 break;
             case 17:
                 _hud.ShowSceneLabel("16 SLIMES");
-                for (int i = 0; i < 16; i++) PlaceSlime(-700f + 93f * i, -1300f + 400f * (i % 4));
+                for (int i = 0; i < 16; i++) PlaceSlime(-1000f + 133f * i, -2050f + 560f * (i % 4));
                 Engine.Performance.IsEnabled = true;
                 break;
             case 6:

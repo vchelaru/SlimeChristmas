@@ -299,7 +299,7 @@ def scenery():
             + '<radialGradient id="sun"><stop offset="0" stop-color="#fffbe0"/><stop offset=".3" stop-color="#fff3b8" stop-opacity=".8"/><stop offset="1" stop-color="#fff3b8" stop-opacity="0"/></radialGradient>')
     sky = '<rect x="-20" y="-400" width="1960" height="750" fill="url(#sky)"/>' + circle(1530, 130, 260, fill="url(#sun)") + circle(1530, 130, 58, fill="#fffbe4")
     cloud = "M-90,20 C-120,20 -120,-18 -84,-18 C-80,-52 -30,-58 -14,-34 C6,-64 60,-54 60,-20 C96,-24 104,20 72,20Z"
-    for x, y, s, o in [(420, 170, 1.3, .95), (930, 110, .9, .85), (1250, 200, .7, .8), (1800, 210, 1.1, .9), (150, -10, 1, .85), (1130, -60, 1.25, .9), (1790, -40, .8, .8), (640, -70, .7, .75)]:
+    for x, y, s, o in [(420, 170, 1.3, .95), (730, 100, .9, .85), (1250, 200, .7, .8), (1800, 210, 1.1, .9)]:
         sky += path(cloud, fill="#fff", opacity=o, transform=f"translate({x} {y}) scale({s})")
     sky += path("M-20,340 L-20,262 C120,170 260,170 400,250 C520,190 660,170 800,262 C940,200 1100,190 1240,262 C1400,160 1560,170 1700,240 C1800,205 1880,200 1940,215 L1940,350 L-20,350Z", fill="url(#hill1)")
     sky += path("M-20,350 L-20,300 C200,236 380,262 560,304 C760,250 980,262 1130,306 C1300,262 1560,240 1940,296 L1940,350Z", fill="url(#hill2)")
@@ -308,10 +308,10 @@ def scenery():
     sky += group(COTTAGE, "translate(1010 338) scale(.86)")
     write("sky", move(sky, -960, -345), 980, 760, defs)
 
-    # Game coordinates: the ground is 190 below the camera, which is 1000 from the screen plane.
-    ground, focal, bottom = 190, 1000, 560
+    # Game coordinates: how far the ground is below the camera, and the camera from the screen plane (World.cs).
+    ground, focal, bottom = 270, 650, 560
     field = f'<rect x="-660" y="0" width="1320" height="{bottom}" fill="#d9ecfa"/>'
-    for i, depth in enumerate([7600, 3800, 2540, 1850, 1400, 1090, 850, 684, 558]):
+    for i, depth in enumerate([7000, 3500, 2340, 1625, 1170, 878, 675, 532, 428]):
         amplitude, points = 6 if depth > 2600 else 13, []
         for k in range(49):
             x = -660 + 1320 * k / 48
@@ -323,8 +323,8 @@ def scenery():
         if i > 1: field += line(ridge, lerp("#c3def3", "#cfe5f7", i / 8), 1 + i / 8 * 3.3)
     for x, y, s in [(400, 408, .5), (452, 420, .6), (1560, 420, .6), (1505, 408, .46)]: field += group(pine(x, y, s), "scale(.6667) translate(-960 -345)")
     for _ in range(60):
-        depth = random.uniform(560, 2600)
-        x, y, r = random.uniform(-640, 640), ground * focal / depth, 2200 / depth
+        depth = random.uniform(360, 2300)
+        x, y, r = random.uniform(-640, 640), ground * focal / depth, 2000 / depth
         q = r * .25
         field += polygon([(x, y - r), (x + q, y - q), (x + r, y), (x + q, y + q), (x, y + r), (x - q, y + q), (x - r, y), (x - q, y - q)], fill="#a9d4f5")
     write("field", field, 670, bottom)

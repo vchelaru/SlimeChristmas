@@ -49,6 +49,7 @@ public partial class GameScreen : Screen
     public override void CustomInitialize()
     {
         Camera.PerspectiveDistance = World.PerspectiveDistance;
+        Camera.VanishingPoint = new Vector2(0.5f, World.HorizonFromTop);
 
         Tuning = ReadTuning();
         WatchContentDirectory("Content", path => { if (path == TuningFile) ReloadTuning(); });
@@ -205,7 +206,7 @@ public partial class GameScreen : Screen
                 continue;
             }
 
-            var trajectory = player.GetTrajectory(isAlone, Tuning.Throw, Camera);
+            var trajectory = player.GetTrajectory(isAlone, Tuning.Throw);
             player.Reticles.Show(trajectory);
 
             if (_isGameOver)

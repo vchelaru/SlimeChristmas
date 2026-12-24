@@ -51,7 +51,7 @@ public class Snowball : Entity
         float radius = Radius * MathF.Min(1f, distance / (World.PerspectiveDistance - AimPlaneZ));
 
         // The trail points back along the way it moves on screen, where down is positive.
-        var moved = OnScreen(position) - OnScreen(Flight.PreviousPosition);
+        var moved = World.ToScreen(position) - World.ToScreen(Flight.PreviousPosition);
         float angle = MathF.Atan2(moved.Y, moved.X) * 180f / MathF.PI;
         float trail = MathF.Min(1f, moved.Length() / (radius * World.ScaleAt(Z) * FullTrailSpeed));
 
@@ -64,6 +64,4 @@ public class Snowball : Entity
         _shadow.Draw(ArtLibrary.Get("shadow"));
         _shadow.End();
     }
-
-    private static Vector2 OnScreen(Vector3 position) => new Vector2(position.X, -position.Y) * World.ScaleAt(position.Z);
 }

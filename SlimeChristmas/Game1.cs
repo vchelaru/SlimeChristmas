@@ -19,8 +19,8 @@ public class Game1 : Game
         Window.Title = "Slime Christmas";
 
         var display = FlatRedBallService.Default.DisplaySettings;
-        display.ResolutionWidth = 1280;
-        display.ResolutionHeight = 720;
+        display.ResolutionWidth = (int)World.ScreenWidth;
+        display.ResolutionHeight = (int)World.ScreenHeight;
         display.PreferredWindowWidth = 1280;
         display.PreferredWindowHeight = 720;
         display.AllowUserResizing = true;

@@ -19,9 +19,9 @@ public class PlayerSlot(Color color, float seat, IAimInput? input)
 
     /// <summary>The throw the player would make right now.</summary>
     /// <param name="isAlone">A lone player throws from the middle instead of from their own seat.</param>
-    public Trajectory GetTrajectory(bool isAlone, ThrowTuning tuning, FlatRedBall2.Rendering.Camera camera) => new(
+    public Trajectory GetTrajectory(bool isAlone, ThrowTuning tuning) => new(
         new Vector3(isAlone ? 0f : seat * tuning.OriginSpreadX, tuning.OriginY, tuning.OriginZ),
-        World.PointOnPlane(Input!.ScreenPosition, tuning.AimPlaneZ, camera),
+        World.PointOnPlane(Input!.ScreenPosition, tuning.AimPlaneZ),
         tuning.Speed, tuning.Gravity, World.GroundY);
 
     /// <summary>Counts down the cooldown and returns whether a snowball leaves this frame.</summary>

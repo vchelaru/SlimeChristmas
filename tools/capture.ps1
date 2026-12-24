@@ -22,9 +22,9 @@ Set-Scene 1; Step 10; Save-Shot '1-start'
 
 Set-Scene 2; Move-Pointer 820 300; Step 48; Save-Shot '2-depths-and-reticles'
 
-Set-Scene 3; Move-Pointer 640 285; Step 2; Invoke-Throw 640 285; Step 22; Save-Shot '3-snowball-in-flight'
+Set-Scene 3; Move-Pointer 640 285; Step 2; Invoke-Throw 640 301; Step 12; Save-Shot '3-snowball-in-flight'
 
-Set-Scene 4; Step 2; Invoke-Throw 625 362; Step 26; Invoke-Throw 628 444; Move-Pointer 900 300; Step 38; Save-Shot '4-hit-slime'
+Set-Scene 4; Invoke-Throw 640 443; Step 26; Invoke-Throw 640 428; Move-Pointer 900 300; Step 24; Save-Shot '4-hit-slime'
 
 Set-Scene 5; Move-Pointer 700 420; Step 150; Save-Shot '5-chewing'
 Set-Scene 10; Invoke-Throw 476 480; Move-Pointer 700 420; Step 28; Save-Shot '5b-let-go'
@@ -32,16 +32,16 @@ Set-Scene 10; Invoke-Throw 476 480; Move-Pointer 700 420; Step 28; Save-Shot '5b
 # Straight ahead from the center, where the two halves of the arc overlap the most.
 Set-Scene 7; Move-Pointer 640 515; Step 2; Save-Shot '7-ahead-near'
 Set-Scene 8; Move-Pointer 640 370; Step 2; Save-Shot '8-ahead-middle'
-Set-Scene 9; Move-Pointer 640 192; Step 2; Save-Shot '9-ahead-far'
+Set-Scene 9; Move-Pointer 640 215; Step 2; Save-Shot '9-ahead-far'
 
 # To the sides: the rings should keep leaning outward past the pointer.
 Set-Scene 11; Move-Pointer 390 210; Step 2; Save-Shot '11-side-left'
 Set-Scene 11; Move-Pointer 1000 300; Step 2; Save-Shot '12-side-right'
 
 # The same slime, with a throw that lands in front of it, on it, and behind it.
-Set-Scene 12; Move-Pointer 880 500; Step 2; Save-Shot '13-short'
-Set-Scene 13; Move-Pointer 890 420; Step 2; Save-Shot '14-on-target'
-Set-Scene 14; Move-Pointer 880 300; Step 2; Save-Shot '15-overshoot'
+Set-Scene 12; Move-Pointer 811 421; Step 2; Save-Shot '13-short'
+Set-Scene 13; Move-Pointer 806 368; Step 2; Save-Shot '14-on-target'
+Set-Scene 14; Move-Pointer 801 307; Step 2; Save-Shot '15-overshoot'
 
 Set-Scene 6; Step 260; Save-Shot '6-game-over'
 $commands.Add(@{ cmd = 'quit' })

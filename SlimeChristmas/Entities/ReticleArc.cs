@@ -70,7 +70,7 @@ public class ReticleArc : Entity
         {
             float scale = World.ScaleAt(points[i].Z);
             float screenRadius = Math.Clamp(Radius * scale, MinScreenRadius, MaxScreenRadius[i]);
-            var onScreen = OnScreen(points[i]);
+            var onScreen = World.ToScreen(points[i]);
             if (i > 0)
             {
                 float gap = Vector2.Distance(onScreen, _taken[i - 1].OnScreen);
@@ -111,7 +111,7 @@ public class ReticleArc : Entity
         {
             var point = trajectory.PositionAt(start + (trajectory.LandTime - start) * i / Samples);
             float scale = World.ScaleAt(point.Z);
-            var onScreen = OnScreen(point);
+            var onScreen = World.ToScreen(point);
             if (i > 0) sinceLast += Vector2.Distance(onScreen, previous);
             previous = onScreen;
 
@@ -141,8 +141,6 @@ public class ReticleArc : Entity
         Add(bead, isDefaultCollision: false);
         return bead;
     }
-
-    private static Vector2 OnScreen(Vector3 point) => new Vector2(point.X, point.Y) * World.ScaleAt(point.Z);
 
     private static void Place(Circle circle, Vector3 position, float radius)
     {
