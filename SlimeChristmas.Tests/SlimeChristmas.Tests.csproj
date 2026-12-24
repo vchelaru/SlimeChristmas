@@ -11,6 +11,9 @@
     <PackageReference Include="xunit" />
     <PackageReference Include="xunit.runner.visualstudio" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\WiimoteLib\WiimoteLib.csproj" />
+  </ItemGroup>
   <!-- The pure logic has no engine dependency, so the tests compile it directly. -->
   <ItemGroup>
     <Compile Include="..\SlimeChristmas\World.cs" LinkBase="Logic" />

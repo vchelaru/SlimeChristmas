@@ -10,11 +10,14 @@ namespace SlimeChristmas;
 /// <param name="seat">-1 is the left end of the screen, 1 the right.</param>
 public class PlayerSlot(Color color, float seat, IAimInput? input)
 {
+    /// <summary>The names of the seats' reticle art, from left to right.</summary>
+    public static readonly string[] Shapes = ["star", "bell", "flake"];
+
     private float _cooldown;
 
     public Color Color { get; } = color;
-    public IAimInput? Input { get; } = input;
-    public bool IsConnected => Input is { IsConnected: true };
+    public IAimInput? Input => input is { IsConnected: true } ? input : null;
+    public bool IsConnected => Input != null;
     public required ReticleArc Reticles { get; init; }
 
     /// <summary>The throw the player would make right now.</summary>

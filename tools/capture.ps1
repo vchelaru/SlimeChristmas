@@ -17,6 +17,8 @@ function Save-Shot($name) {
     $commands.Add(@{ cmd = 'query'; target = 'game' })
 }
 
+Move-Pointer 200 600; Step 60; Save-Shot '0-start-screen'
+Move-Pointer 640 360; Step 2; Move-Pointer 640 360 $true; Step 2; Move-Pointer 640 360 $false; Step 3
 Move-Pointer 640 330; Step 2
 Set-Scene 1; Step 10; Save-Shot '1-start'
 

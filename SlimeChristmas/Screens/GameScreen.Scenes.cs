@@ -16,6 +16,7 @@ public partial class GameScreen
         {
             Time = _survivedSeconds,
             IsGameOver = _isGameOver,
+            UsesRemotes,
             Presents = _presents.Count,
             Slimes = _slimes.Instances.Select(s => new { s.X, s.Y, s.Z, State = s.State.ToString() }).ToArray(),
         });
@@ -152,12 +153,6 @@ public partial class GameScreen
     /// <summary>Gives a seat a pointer that stays at one place.</summary>
     private void Connect(int seat, Vector2 screenPosition) => _players[seat] =
         new PlayerSlot(_players[seat].Color, seat - 1f, new FixedAimInput(screenPosition)) { Reticles = _players[seat].Reticles };
-
-    private record FixedAimInput(Vector2 ScreenPosition) : IAimInput
-    {
-        public bool WasFirePressed => false;
-        public bool IsConnected => true;
-    }
 
     private void PlaceSlime(float x, float z, Present? target = null)
     {

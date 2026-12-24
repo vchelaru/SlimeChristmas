@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\WiimoteLib\WiimoteLib.csproj" />
+  </ItemGroup>
+  <!-- The same code and settings the game uses, so what works here works there. -->
+  <ItemGroup>
+    <Compile Include="..\SlimeChristmas\World.cs" LinkBase="Game" />
+    <Compile Include="..\SlimeChristmas\Input\IAimInput.cs" LinkBase="Game" />
+    <Compile Include="..\SlimeChristmas\Input\RemoteAimInput.cs" LinkBase="Game" />
+    <Compile Include="..\SlimeChristmas\Input\RemoteHub.cs" LinkBase="Game" />
+    <Compile Include="..\SlimeChristmas\Logic\RemotePointer.cs" LinkBase="Game" />
+    <Compile Include="..\SlimeChristmas\Logic\SeatAssigner.cs" LinkBase="Game" />
+    <Compile Include="..\SlimeChristmas\Logic\Tuning.cs" LinkBase="Game" />
+    <Content Include="..\SlimeChristmas\Content\tuning.json" Link="tuning.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

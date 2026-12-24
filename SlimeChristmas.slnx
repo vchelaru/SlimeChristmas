@@ -1,6 +1,8 @@
 <Solution>
   <Project Path="SlimeChristmas/SlimeChristmas.csproj" DefaultStartup="true" />
   <Project Path="SlimeChristmas.Tests/SlimeChristmas.Tests.csproj" />
+  <Project Path="WiimoteLib/WiimoteLib.csproj" />
+  <Project Path="WiiRemoteTest/WiiRemoteTest.csproj" />
   <Project Path="../FlatRedBall2/src/FlatRedBall2.csproj" />
   <Project Path="../FlatRedBall2/src/AnimationChain.Common/AnimationChain.Common.csproj" />
 </Solution>

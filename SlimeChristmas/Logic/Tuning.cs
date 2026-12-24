@@ -9,6 +9,7 @@ public class Tuning
     public required SlimeTuning Slime { get; init; }
     public required PresentTuning Present { get; init; }
     public required RampTuning Ramp { get; init; }
+    public required RemoteTuning Remote { get; init; }
 
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -32,6 +33,13 @@ public class ThrowTuning
     public required float OriginZ { get; init; }
     public required float OriginSpreadX { get; init; }
     public required float AimPlaneZ { get; init; }
+}
+
+public class RemoteTuning
+{
+    public required float Sensitivity { get; init; }
+    public required float SmoothingSeconds { get; init; }
+    public required float VerticalOffset { get; init; }
 }
 
 public class SlimeTuning

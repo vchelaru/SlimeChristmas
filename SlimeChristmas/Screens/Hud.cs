@@ -15,9 +15,9 @@ namespace SlimeChristmas.Screens;
 public class Hud
 {
     // Gum looks for it inside Content.
-    private const string FontFile = "Fonts/Baloo2-Bold.ttf";
-    private static readonly Color TextColor = new(179, 51, 107);
-    private static readonly Color EdgeColor = new(255, 143, 184);
+    public const string FontFile = "Fonts/Baloo2-Bold.ttf";
+    public static readonly Color TextColor = new(179, 51, 107);
+    public static readonly Color EdgeColor = new(255, 143, 184);
 
     private readonly RectangleRuntime _timePill;
     private readonly TextRuntime _time;

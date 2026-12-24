@@ -41,6 +41,11 @@ public partial class GameScreen : Screen
     public Layer ShadowLayer { get; } = new("Shadows");
     public Layer WorldLayer { get; } = new("World");
 
+    public RemoteHub Remotes { get; set; } = null!;
+
+    /// <summary>Played with every connected Wii remote, or else with the mouse by one player.</summary>
+    public bool UsesRemotes { get; set; }
+
     public Tuning Tuning { get; private set; } = null!;
 
     /// <summary>Hop speed relative to the start of the game.</summary>
@@ -53,6 +58,8 @@ public partial class GameScreen : Screen
 
         Tuning = ReadTuning();
         WatchContentDirectory("Content", path => { if (path == TuningFile) ReloadTuning(); });
+        // The reticle sits exactly under the pointer and replaces it.
+        Engine.Game.IsMouseVisible = false;
         _spawnTimer = Tuning.Ramp.FirstSpawnSeconds;
 
         _snowfall = Scenery.AddBackground(this);
@@ -75,6 +82,7 @@ public partial class GameScreen : Screen
     {
         float seconds = time.DeltaSeconds;
 
+        Remotes.Update(seconds, Tuning.Remote);
         _snowfall.Update(seconds);
         ResolveSnowballs();
         UpdatePlayers(seconds);
@@ -135,7 +143,7 @@ public partial class GameScreen : Screen
         puff.Z = position.Z + 1f;
     }
 
-    private static Tuning ReadTuning()
+    public static Tuning ReadTuning()
     {
         using var stream = TitleContent.OpenStream("Content/" + TuningFile);
         return Tuning.FromJson(stream);
@@ -171,16 +179,13 @@ public partial class GameScreen : Screen
     private void CreatePlayers()
     {
         var reticles = new Factory<ReticleArc>(this);
-        (Color Color, string Shape, float Seat, IAimInput? Input)[] seats =
-        [
-            (new Color(242, 48, 76), "star", -1f, new MouseAimInput(Engine.Input.Cursor, Camera)),
-            (new Color(18, 161, 80), "bell", 0f, null),
-            (new Color(34, 114, 240), "flake", 1f, null),
-        ];
-        for (int i = 0; i < seats.Length; i++)
+        Color[] colors = [new(242, 48, 76), new(18, 161, 80), new(34, 114, 240)];
+        IAimInput?[] inputs = UsesRemotes ? [.. Remotes.Seats] : [new MouseAimInput(Engine.Input.Cursor, Camera), null, null];
+        for (int i = 0; i < _players.Length; i++)
         {
-            var (color, shape, seat, input) = seats[i];
-            _players[i] = new PlayerSlot(color, seat, input)
+            var color = colors[i];
+            string shape = PlayerSlot.Shapes[i];
+            _players[i] = new PlayerSlot(color, seat: i - 1f, inputs[i])
             {
                 Reticles = reticles.Create(arc => { arc.Game = this; arc.Color = color; arc.Shape = shape; }),
             };
@@ -210,6 +215,7 @@ public partial class GameScreen : Screen
                 _snowballs.Create(ball =>
                 {
                     ball.Game = this;
+                    ball.Player = player;
                     ball.Flight = new SnowballFlight(trajectory);
                     ball.Radius = Tuning.Throw.SnowballRadius;
                     ball.AimPlaneZ = Tuning.Throw.AimPlaneZ;
@@ -241,6 +247,7 @@ public partial class GameScreen : Screen
             {
                 var impact = Vector3.Lerp(ball.Flight.PreviousPosition, ball.Flight.Position, firstTime);
                 hit.TakeHit(impact);
+                ball.Player.Input?.Rumble();
                 SpawnPuff(impact, 1f);
                 ball.Destroy();
             }
