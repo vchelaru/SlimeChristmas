@@ -13,25 +13,24 @@ public class TrajectoryTests
     private static Trajectory ThrowAt(Vector3 aimPoint) => new(Origin, aimPoint, speed: 2000f, gravity: 1174f, GroundY);
 
     [Fact]
-    public void PositionAt_AimTime_IsAimPointReachedInAStraightLine()
+    public void PositionAt_AimTime_IsAimPoint()
     {
         var aimPoint = new Vector3(-120f, 60f, 480f);
         var trajectory = ThrowAt(aimPoint);
 
         Vector3.Distance(trajectory.PositionAt(trajectory.AimTime), aimPoint).ShouldBe(0f, tolerance: 0.01f);
-        Vector3.Distance(trajectory.PositionAt(trajectory.AimTime / 2f), (Origin + aimPoint) / 2f).ShouldBe(0f, tolerance: 0.01f);
     }
 
     [Fact]
-    public void PositionAt_AfterAimTime_FallsBelowTheStraightLine()
+    public void PositionAt_BeforeAimTime_IsAlreadyCurving()
     {
-        var trajectory = ThrowAt(new Vector3(0f, 0f, 480f));
-        float seconds = trajectory.AimTime + 0.5f;
+        var aimPoint = new Vector3(0f, 0f, 480f);
+        var trajectory = ThrowAt(aimPoint);
+        float half = trajectory.AimTime / 2f;
 
-        var straight = Origin + (new Vector3(0f, 0f, 480f) - Origin) * (seconds / trajectory.AimTime);
-
-        // 1/2 * 1174 * 0.5^2
-        (straight.Y - trajectory.PositionAt(seconds).Y).ShouldBe(146.75f, tolerance: 0.1f);
+        // An arc through both ends rises above the straight line between them by 1/2 * g * half^2.
+        float rise = trajectory.PositionAt(half).Y - (Origin.Y + aimPoint.Y) / 2f;
+        rise.ShouldBe(0.5f * 1174f * half * half, tolerance: 0.01f);
     }
 
     [Fact]

@@ -3,9 +3,8 @@ using System.Numerics;
 namespace SlimeChristmas.Logic;
 
 /// <summary>
-/// The flight of one snowball: straight and at constant speed from the origin through the aim point,
-/// then an arc under gravity until it reaches the ground. The reticle preview and the thrown ball both
-/// read this.
+/// The flight of one snowball: a single arc under gravity from the origin, through the aim point, to the
+/// ground. The reticle preview and the thrown ball both read this.
 /// </summary>
 public readonly struct Trajectory
 {
@@ -18,19 +17,12 @@ public readonly struct Trajectory
         _origin = origin;
         _gravity = gravity;
         var toAim = aimPoint - origin;
-        _velocity = Vector3.Normalize(toAim) * speed;
         AimTime = toAim.Length() / speed;
+        // Thrown high enough above the aim point that gravity brings the ball down onto it.
+        _velocity = toAim / AimTime + new Vector3(0f, 0.5f * gravity * AimTime, 0f);
 
-        if (aimPoint.Y <= groundY)
-        {
-            LandTime = (groundY - origin.Y) / _velocity.Y;
-        }
-        else
-        {
-            float height = aimPoint.Y - groundY;
-            float up = _velocity.Y;
-            LandTime = AimTime + (up + MathF.Sqrt(up * up + 2f * gravity * height)) / gravity;
-        }
+        float up = _velocity.Y;
+        LandTime = (up + MathF.Sqrt(up * up + 2f * gravity * (origin.Y - groundY))) / gravity;
     }
 
     /// <summary>Seconds after the throw at which the ball passes through the aim point.</summary>
@@ -42,8 +34,7 @@ public readonly struct Trajectory
     public Vector3 PositionAt(float seconds)
     {
         var position = _origin + _velocity * seconds;
-        float falling = MathF.Max(0f, seconds - AimTime);
-        position.Y -= 0.5f * _gravity * falling * falling;
+        position.Y -= 0.5f * _gravity * seconds * seconds;
         return position;
     }
 

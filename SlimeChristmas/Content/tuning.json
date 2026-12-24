@@ -1,17 +1,17 @@
 {
   // Distances are world units. Z is depth: higher is closer to the players.
   "throw": {
-    "speed": 2000,
+    "speed": 1700,
     "gravity": 1200,
     "cooldownSeconds": 0.35,
     "snowballRadius": 13,
-    // The snowball leaves from here and flies straight until it reaches aimPlaneZ, then arcs.
-    // The camera is at Y 0, Z 1000. Keep the origin close to it: the straight part then stays under
-    // the pointer on screen and the arc only ever drops below it, so the reticles stay in order.
-    "originY": -9,
-    "originZ": 975,
+    // The snowball leaves from here and arcs through the point under the pointer, at depth aimPlaneZ.
+    // The camera is at Y 0, Z 1000. The further the origin is in front of it, the more a throw to the
+    // side keeps moving sideways on screen after it passes the pointer.
+    "originY": -60,
+    "originZ": 800,
     // How far left and right of the middle the outer two players throw from.
-    "originSpreadX": 10,
+    "originSpreadX": 60,
     "aimPlaneZ": 480
   },
   "slime": {

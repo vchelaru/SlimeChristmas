@@ -34,6 +34,10 @@ Set-Scene 7; Move-Pointer 640 515; Step 2; Save-Shot '7-ahead-near'
 Set-Scene 8; Move-Pointer 640 370; Step 2; Save-Shot '8-ahead-middle'
 Set-Scene 9; Move-Pointer 640 192; Step 2; Save-Shot '9-ahead-far'
 
+# To the sides: the rings should keep leaning outward past the pointer.
+Set-Scene 11; Move-Pointer 390 210; Step 2; Save-Shot '11-side-left'
+Set-Scene 11; Move-Pointer 1000 300; Step 2; Save-Shot '12-side-right'
+
 Set-Scene 6; Step 260; Save-Shot '6-game-over'
 $commands.Add(@{ cmd = 'quit' })
 

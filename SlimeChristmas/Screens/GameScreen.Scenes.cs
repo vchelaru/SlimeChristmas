@@ -58,6 +58,9 @@ public partial class GameScreen
             case 8:
                 _hud.ShowSceneLabel("STRAIGHT AHEAD: MIDDLE");
                 break;
+            case 11:
+                _hud.ShowSceneLabel("TO THE SIDE");
+                break;
             case 9:
                 _hud.ShowSceneLabel("STRAIGHT AHEAD: FAR");
                 break;
