@@ -383,7 +383,7 @@ public class Slime : Entity
         // While it rests it looks to one side and then the other.
         float glance = State == SlimeState.Resting ? 15f * SlimePose.GetGlance(Progress) : 0f;
         Draw(_art.GetFace(face), glance, isChewing ? 0f : -82f * stretch.Y, 0f, faceScale, faceScale);
-        _scarf?.Draw(_drawing, Lean(0f, 4f), lean, MathF.Min(stretch.X, 1.3f), _scarfSwing.Value);
+        _scarf?.Draw(_drawing, Lean(0f, 4f * stretch.Y), lean, stretch, endScale: 1f, _scarfSwing.Value);
         if (_hat != null)
         {
             float wobble = Math.Clamp(_hatLift.Value, -14f, 26f);

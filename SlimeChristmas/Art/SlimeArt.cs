@@ -32,11 +32,17 @@ public class Clothing(string name, string looseEnd, Vector2 pivot)
     public static readonly Clothing BlueScarf = new("scarf-blue", "scarf-blue-tail", new Vector2(44f, -10f));
 
     /// <param name="swing">Degrees clockwise that the loose end is turned from where it hangs at rest.</param>
-    public void Draw(SvgDrawing drawing, Vector2 position, float rotation, float scale, float swing)
+    public void Draw(SvgDrawing drawing, Vector2 position, float rotation, float scale, float swing) =>
+        Draw(drawing, position, rotation, new Vector2(scale), scale, swing);
+
+    /// <param name="stretch">Scale of the piece itself, so that it can follow a squashed body.</param>
+    /// <param name="endScale">Scale of the loose end, which hangs free of the body.</param>
+    /// <param name="swing">Degrees clockwise that the loose end is turned from where it hangs at rest.</param>
+    public void Draw(SvgDrawing drawing, Vector2 position, float rotation, Vector2 stretch, float endScale, float swing)
     {
         var (sin, cos) = MathF.SinCos(rotation * MathF.PI / 180f);
-        var end = position + scale * new Vector2(pivot.X * cos - pivot.Y * sin, pivot.X * sin + pivot.Y * cos);
-        drawing.Draw(ArtLibrary.Get(looseEnd), end.X, end.Y, rotation + swing, scale);
-        drawing.Draw(ArtLibrary.Get(name), position.X, position.Y, rotation, scale);
+        var end = position + Vector2.Transform(pivot * stretch, new Matrix3x2(cos, sin, -sin, cos, 0f, 0f));
+        drawing.Draw(ArtLibrary.Get(looseEnd), end.X, end.Y, rotation + swing, endScale);
+        drawing.Draw(ArtLibrary.Get(name), position.X, position.Y, rotation, stretch.X, stretch.Y);
     }
 }
