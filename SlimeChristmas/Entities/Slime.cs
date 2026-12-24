@@ -19,6 +19,7 @@ public class Slime : Entity
 
     private static readonly Color BodyColor = new(96, 205, 150);
     private static readonly Color OutlineColor = new(38, 110, 88);
+    private static readonly Color ShadowColor = new(126, 151, 197);
     private static readonly Vector2[] BodyPoints = CreateBodyPoints(HalfWidth, BodyHeight);
     private static readonly Vector2[] OutlinePoints = CreateBodyPoints(HalfWidth + 4f, BodyHeight + 4f);
     private static readonly Vector2[] HatPoints = [new(-30f, 62f), new(30f, 62f), new(20f, 78f), new(26f, 104f), new(-6f, 88f)];
@@ -68,7 +69,7 @@ public class Slime : Entity
         Y = World.GroundY;
         _hitsLeft = Tuning.Hits;
 
-        _shadow = ShapeHelper.Ellipse(0f, 0f, HalfWidth, 1f, GameScreen.ShadowColor);
+        _shadow = ShapeHelper.Ellipse(0f, 0f, HalfWidth, 1f, ShadowColor);
         Add(_shadow, Game.ShadowLayer);
         _mound = ShapeHelper.Ellipse(0f, 0f, HalfWidth, 20f, new Color(250, 252, 255));
         Add(_mound, Game.WorldLayer);
@@ -265,10 +266,10 @@ public class Slime : Entity
         }
 
         float height = Y - World.GroundY;
-        float shadowWidth = HalfWidth * stretch.X * (1f - 0.35f * MathF.Min(1f, height / 200f));
+        float shadowWidth = HalfWidth * 1.15f * stretch.X * (1f - 0.35f * MathF.Min(1f, height / 200f));
         if (isBuried) shadowWidth = HalfWidth * 1.4f;
         _shadow.Y = World.GroundY - Y;
-        _shadow.SetPoints(ShapeHelper.EllipsePoints(shadowWidth, shadowWidth * ShapeHelper.GroundFlattening(Z)));
+        _shadow.SetPoints(ShapeHelper.EllipsePoints(shadowWidth, shadowWidth * MathF.Max(0.2f, ShapeHelper.GroundFlattening(Z))));
     }
 
     /// <summary>Squash and stretch: above 1 in Y is tall and thin.</summary>
