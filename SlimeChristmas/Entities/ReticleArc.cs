@@ -32,9 +32,6 @@ public class ReticleArc : Entity
     // On a short throw the reticles are nearly at the same depth, so depth alone wouldn't tell them apart.
     private static readonly float[] MaxScreenRadius = [23f, 17f, 14.5f, 12.5f, 11f];
 
-    // They also bunch up on screen there, so one takes at most this share of the gap to the one before it.
-    private static readonly float[] MaxShareOfGap = [0f, 0.8f, 0.75f, 0.7f, 0.65f];
-
     private readonly SvgDrawing[] _reticles = new SvgDrawing[Count];
     private readonly (Vector2 OnScreen, float Radius)[] _taken = new (Vector2, float)[Count];
     private readonly Circle[] _beads = new Circle[MaxBeads];
@@ -71,12 +68,10 @@ public class ReticleArc : Entity
             float scale = World.ScaleAt(points[i].Z);
             float screenRadius = Math.Clamp(Radius * scale, MinScreenRadius, MaxScreenRadius[i]);
             var onScreen = World.ToScreen(points[i]);
-            if (i > 0)
-            {
-                float gap = Vector2.Distance(onScreen, _taken[i - 1].OnScreen);
-                screenRadius = MathF.Max(MinScreenRadius, MathF.Min(screenRadius, MaxShareOfGap[i] * gap));
-            }
+            // They also bunch up on screen there.
+            screenRadius = ReticleLayout.FitRadius(onScreen, screenRadius, MinScreenRadius, _taken.AsSpan(0, i));
             _taken[i] = (onScreen, screenRadius);
+            _reticles[i].IsVisible = screenRadius > 0f;
             _reticles[i].Begin(points[i], screenRadius / scale / ArtRadius);
             _reticles[i].Draw(ArtLibrary.Get($"reticle-{Shape}"));
             _reticles[i].End();
