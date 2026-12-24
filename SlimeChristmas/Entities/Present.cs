@@ -10,6 +10,9 @@ public class Present : Entity
     public const float Width = 104f;
     public const float Height = 78f;
 
+    /// <summary>Keeps a present in front of the slime that chews it at the same depth.</summary>
+    public const float SortOffset = 0.1f;
+
     private AARect _box = null!;
     private AARect _lid = null!;
     private AARect _ribbon = null!;
@@ -34,7 +37,7 @@ public class Present : Entity
     {
         Layer = Game.WorldLayer;
         Y = World.GroundY;
-        Z = World.PresentZ;
+        Z = World.PresentZ + SortOffset;
 
         Add(ShapeHelper.Ellipse(0f, 0f, Width * 0.62f, 18f, GameScreen.ShadowColor), Game.ShadowLayer);
         _box = ShapeHelper.Rect(0f, 0f, Width, Height, Color);

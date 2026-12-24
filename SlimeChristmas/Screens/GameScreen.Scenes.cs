@@ -8,6 +8,7 @@ public partial class GameScreen
     private void RegisterScenes()
     {
         Engine.RegisterValueSetter("Scene", "Number", number => SetUpScene((int)number));
+        Engine.RegisterStateProvider("performance", () => new { Report = Engine.Performance.GenerateReport(), Wall = Environment.TickCount64 });
         Engine.RegisterStateProvider("game", () => new
         {
             Time = _survivedSeconds,
@@ -75,6 +76,22 @@ public partial class GameScreen
                 break;
             case 9:
                 _hud.ShowSceneLabel("STRAIGHT AHEAD: FAR");
+                break;
+            case 16:
+                _hud.ShowSceneLabel("LARGE AND SMALL");
+                PlaceSlime(-150f, 300f);
+                PlaceSlime(60f, 100f);
+                PlaceSlime(420f, -300f);
+                PlaceSlime(-500f, -900f);
+                PlaceSlime(150f, -1500f);
+                break;
+            case 18:
+                Engine.Performance.IsEnabled = true;
+                break;
+            case 17:
+                _hud.ShowSceneLabel("16 SLIMES");
+                for (int i = 0; i < 16; i++) PlaceSlime(-700f + 93f * i, -1300f + 400f * (i % 4));
+                Engine.Performance.IsEnabled = true;
                 break;
             case 6:
                 _hud.ShowSceneLabel("GAME OVER");
