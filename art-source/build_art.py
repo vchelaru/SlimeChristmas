@@ -109,18 +109,30 @@ def chomps(p):
 
 def nub(p): return ellipse(0, 0, 21, 15, fill=p["b"], stroke=p["o"], stroke_width=6)
 
-def hat():
+# The tip of the hat and the tail of the scarf swing, so they are separate pieces that turn around these
+# points of the hat and the scarf. SlimeArt.cs has the same numbers.
+HAT_TIP, SCARF_TAIL = (30, -66), (44, -10)
+
+def hat_tip():
     o = "#8f1d33"
-    return (path("M-56,-8 C-50,-62 -18,-92 26,-88 C62,-84 84,-58 88,-28 C70,-44 56,-44 50,-34 C54,-24 56,-14 56,-6Z", fill="#f0415a", stroke=o, stroke_width=6, stroke_linejoin="round")
-            + path("M26,-85 C60,-81 78,-58 84,-34 C70,-44 56,-46 49,-35 C52,-25 53,-16 53,-9 L20,-9 C38,-36 40,-62 26,-85Z", fill="#cb2745")
-            + path("M-64,-2 C-72,-22 -52,-30 -44,-22 C-34,-34 -16,-32 -8,-24 C2,-34 20,-32 28,-23 C38,-32 60,-28 64,-12 C68,4 54,12 44,6 C34,14 16,14 8,7 C-4,14 -20,13 -28,7 C-40,14 -58,12 -64,-2Z", fill="#fff", stroke="#7f9cc4", stroke_width=5, stroke_linejoin="round")
+    return (path("M10,-86 C62,-88 84,-58 88,-28 C70,-44 56,-46 48,-32 L10,-40Z", fill="#cb2745", stroke=o, stroke_width=6, stroke_linejoin="round")
             + circle(90, -22, 17, fill="#fff", stroke="#7f9cc4", stroke_width=5))
+
+def hat_crown():
+    o = "#8f1d33"
+    return (path("M-56,-8 C-50,-62 -18,-92 22,-88 C46,-82 58,-50 56,-6Z", fill="#f0415a", stroke=o, stroke_width=6, stroke_linejoin="round")
+            + path("M22,-85 C43,-79 55,-50 53,-9 L20,-9 C38,-36 38,-62 22,-85Z", fill="#cb2745")
+            + path("M-64,-2 C-72,-22 -52,-30 -44,-22 C-34,-34 -16,-32 -8,-24 C2,-34 20,-32 28,-23 C38,-32 60,-28 64,-12 C68,4 54,12 44,6 C34,14 16,14 8,7 C-4,14 -20,13 -28,7 C-40,14 -58,12 -64,-2Z", fill="#fff", stroke="#7f9cc4", stroke_width=5, stroke_linejoin="round"))
+
+def hat(): return hat_tip() + hat_crown()
+
+def scarf_tail(c, d, o):
+    return (path("M34,-22 C70,-18 78,8 72,30 L46,34 C48,12 42,-4 30,-14Z", fill=d, stroke=o, stroke_width=5, stroke_linejoin="round")
+            + path("M48,18 L74,14", stroke="#fff", stroke_width=8, fill="none"))
 
 def scarf(c, d, o):
     stripes = "".join(path(f"M{a},{b} L{a + e},{b + 25}", stroke="#fff", stroke_width=9, fill="none") for a, b, e in [(-72, -31, -3), (-38, -23, -2), (0, -21, 0), (74, -31, 3)])
-    return (path("M52,-26 C70,-16 78,8 72,30 L46,34 C48,12 42,-4 30,-14Z", fill=d, stroke=o, stroke_width=5, stroke_linejoin="round")
-            + path("M48,18 L74,14", stroke="#fff", stroke_width=8, fill="none")
-            + path("M-100,-46 C-60,-20 60,-20 100,-46 C108,-34 106,-20 98,-12 C56,12 -56,12 -98,-12 C-106,-20 -108,-34 -100,-46Z", fill=c, stroke=o, stroke_width=5, stroke_linejoin="round")
+    return (path("M-100,-46 C-60,-20 60,-20 100,-46 C108,-34 106,-20 98,-12 C56,12 -56,12 -98,-12 C-106,-20 -108,-34 -100,-46Z", fill=c, stroke=o, stroke_width=5, stroke_linejoin="round")
             + stripes + ellipse(44, -10, 17, 15, fill=c, stroke=o, stroke_width=5))
 
 SPLAT = (path("M-26,4 C-34,-8 -22,-20 -12,-18 C-6,-30 14,-28 16,-16 C30,-16 34,0 24,8 C26,20 14,24 8,18 C0,28 -14,24 -14,14 C-20,16 -25,10 -26,4Z", fill="#fff", stroke="#8fb4dc", stroke_width=4, stroke_linejoin="round")
@@ -135,9 +147,11 @@ def slimes():
         write(f"slime-{color}-nub", nub(p), 26, 26)
         for name, art in faces(p): write(f"slime-{color}-{name}", move(art, 0, 82), 90, 50)
         for name, art in chomps(p): write(f"slime-{color}-{name}", art, 110, 180)
-    write("hat", hat(), 112, 98)
-    write("scarf-red", scarf("#ff5b6e", "#d63a55", "#8f1d33"), 110, 50)
-    write("scarf-blue", scarf("#4a9df0", "#2b78cc", "#1b4c8c"), 110, 50)
+    write("hat", hat_crown(), 76, 96)
+    write("hat-tip", move(hat_tip(), -HAT_TIP[0], -HAT_TIP[1]), 82, 66)
+    for name, colors in dict(red=("#ff5b6e", "#d63a55", "#8f1d33"), blue=("#4a9df0", "#2b78cc", "#1b4c8c")).items():
+        write(f"scarf-{name}", scarf(*colors), 110, 50)
+        write(f"scarf-{name}-tail", move(scarf_tail(*colors), -SCARF_TAIL[0], -SCARF_TAIL[1]), 36, 50)
     write("splat", SPLAT, 36, 32)
     write("mound", MOUND, 134, 46)
     write("snow-clump", circle(0, 0, 12, fill="#fff", stroke="#a9cbe9", stroke_width=2.5), 14, 14)

@@ -119,6 +119,11 @@ public partial class GameScreen
                 var slime = _slimes.Instances[0];
                 for (int i = 0; i < Tuning.Slime.Hits; i++) slime.TakeHit(slime.Center + new Vector3(25f * i - 25f, 0f, 0f));
                 break;
+            case 23:
+                _hud.ShowSceneLabel("HOP, REST, HIT, CHEW");
+                PlaceSlime(60f, -300f, _presents[1]);
+                _slimes.Instances[0].WearEverything();
+                break;
             case 17:
                 _hud.ShowSceneLabel("16 SLIMES");
                 for (int i = 0; i < 16; i++) PlaceSlime(-1000f + 133f * i, -2050f + 560f * (i % 4));
