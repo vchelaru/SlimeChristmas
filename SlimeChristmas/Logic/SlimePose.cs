@@ -12,7 +12,7 @@ public static class SlimePose
     public const float ChewStepSeconds = 0.09f;
 
     /// <summary>Share of the rest between hops after which the slime crouches for the next one.</summary>
-    public const float CrouchStart = 0.72f;
+    public const float CrouchStart = 0.82f;
 
     /// <summary>Share of leaving after which the slime sinks into the snow.</summary>
     public const float SinkStart = 0.68f;
