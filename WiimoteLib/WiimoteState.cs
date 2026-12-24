@@ -41,6 +41,9 @@ public record WiimoteState
     /// <summary>How often A or B went down so far. Comparing counts can't miss a press between two frames.</summary>
     public int FirePresses { get; init; }
 
+    /// <summary>How often + went down so far.</summary>
+    public int PlusPresses { get; init; }
+
     /// <summary>Raw values. About 128 is no acceleration and gravity adds about 25.</summary>
     public (byte X, byte Y, byte Z) Acceleration { get; init; }
 
@@ -62,6 +65,7 @@ public record WiimoteState
         {
             Buttons = buttons,
             FirePresses = FirePresses + ((pressed & (WiimoteButtons.A | WiimoteButtons.B)) != 0 ? 1 : 0),
+            PlusPresses = PlusPresses + (pressed.HasFlag(WiimoteButtons.Plus) ? 1 : 0),
         };
 
         if (report[0] == StatusReport && report.Length >= 7)

@@ -1,5 +1,7 @@
 using System.Threading.Channels;
 using Shouldly;
+using SlimeChristmas.Input;
+using SlimeChristmas.Logic;
 using WiimoteLib;
 using Xunit;
 
@@ -59,6 +61,26 @@ public class WiimoteTests
     }
 
     [Fact]
+    public async Task WasPausePressed_PlusHeld_IsTrueForOneUpdate()
+    {
+        using var device = new FakeRemote();
+        using var wiimote = (await Wiimote.ConnectAsync("fake", device)).ShouldNotBeNull();
+        var tuning = new RemoteTuning { Sensitivity = 1f, SmoothingSeconds = 0f, VerticalOffset = 0f };
+        var input = new RemoteAimInput();
+        input.Update(wiimote, 0.016f, tuning);
+        input.WasPausePressed.ShouldBeFalse();
+
+        device.HighButtons = 0x10;
+        await WaitUntil(() => wiimote.State.Buttons == WiimoteButtons.Plus);
+
+        input.Update(wiimote, 0.016f, tuning);
+        input.WasPausePressed.ShouldBeTrue();
+        input.WasFirePressed.ShouldBeFalse();
+        input.Update(wiimote, 0.016f, tuning);
+        input.WasPausePressed.ShouldBeFalse();
+    }
+
+    [Fact]
     public async Task Dispose_WhileRumbling_StopsTheRumble()
     {
         using var device = new FakeRemote();
@@ -84,9 +106,12 @@ public class WiimoteTests
         private readonly Channel<byte[]> _reports = Channel.CreateUnbounded<byte[]>();
         private readonly Timer _timer;
 
+        /// <summary>The byte with the D-pad and +.</summary>
+        public byte HighButtons { get; set; }
+
         public FakeRemote() => _timer = new Timer(_ =>
         {
-            if (IsReporting && !IsSilent) _reports.Writer.TryWrite([0x33, 0, 0, 0x80, 0x80, 0x99, .. Enumerable.Repeat((byte)0xFF, 12)]);
+            if (IsReporting && !IsSilent) _reports.Writer.TryWrite([0x33, HighButtons, 0, 0x80, 0x80, 0x99, .. Enumerable.Repeat((byte)0xFF, 12)]);
         }, null, 0, 10);
 
         public volatile bool IsSwitchedOff;

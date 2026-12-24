@@ -1,7 +1,7 @@
 # Slime Christmas
 
 Stop the slimes from eating the presents. Aim with the mouse, left click to throw a snowball.
-Or aim with up to three Wii remotes: B (the trigger) or A throws. Press Start with the mouse to play with the mouse, or with a remote to play with every remote that is connected.
+Or aim with up to three Wii remotes: B (the trigger) or A throws, and + pauses. Press Start with the mouse to play with the mouse, or with a remote to play with every remote that is connected.
 
 Needs the FlatRedBall2 repo cloned next to this one.
 

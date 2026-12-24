@@ -11,6 +11,9 @@ public interface IAimInput
     /// <summary>True only on the frame the throw button goes down.</summary>
     bool WasFirePressed { get; }
 
+    /// <summary>True only on the frame the pause button goes down, on devices that have one.</summary>
+    bool WasPausePressed => false;
+
     bool IsConnected { get; }
 
     /// <summary>False while <see cref="ScreenPosition"/> is not known, because a remote does not see the sensor bar.</summary>

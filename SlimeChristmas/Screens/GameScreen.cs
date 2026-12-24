@@ -83,6 +83,9 @@ public partial class GameScreen : Screen
         float seconds = time.DeltaSeconds;
 
         Remotes.Update(seconds, Tuning.Remote);
+        if (!_isGameOver && _players.Any(player => player.Input?.WasPausePressed == true)) TogglePause();
+        if (IsPaused) return;
+
         _snowfall.Update(seconds);
         ResolveSnowballs();
         UpdatePlayers(seconds);
@@ -98,6 +101,13 @@ public partial class GameScreen : Screen
         _hud.ShowTime(_survivedSeconds);
         if (_presents.Count == 0) EndGame();
         else if (_isSpawning) UpdateSpawning(seconds);
+    }
+
+    private void TogglePause()
+    {
+        if (IsPaused) UnpauseThisScreen();
+        else PauseThisScreen();
+        _hud.ShowPaused(IsPaused);
     }
 
     /// <summary>The present the fewest slimes are after, or null when none are left.</summary>

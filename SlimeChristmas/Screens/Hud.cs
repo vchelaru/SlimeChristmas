@@ -23,6 +23,7 @@ public class Hud
     private readonly TextRuntime _time;
     private readonly TextRuntime _sceneLabel;
     private readonly RectangleRuntime _scenePill;
+    private readonly RectangleRuntime _pausedPill;
     private readonly RectangleRuntime _panel;
     private readonly SvgDrawing _hero;
     private readonly TextRuntime _title;
@@ -40,6 +41,12 @@ public class Hud
         _time = AddCenteredText(_timePill, 36);
         _time.Text = "0:00.0";
         screen.Add(_timePill, layer);
+
+        _pausedPill = CreatePill(420f, 150f, 75f);
+        _pausedPill.Anchor(Anchor.Center);
+        _pausedPill.Visible = false;
+        AddCenteredText(_pausedPill, 84).Text = "Paused";
+        screen.Add(_pausedPill, layer);
 
         _panel = CreatePill(600f, 540f, 40f);
         _panel.Anchor(Anchor.Center);
@@ -85,6 +92,8 @@ public class Hud
         // Assigning Text re-parses it even when it is the same.
         if (_time.Text != text) _time.Text = text;
     }
+
+    public void ShowPaused(bool isPaused) => _pausedPill.Visible = isPaused;
 
     /// <param name="rank">Index of this game's time in <paramref name="bestTimes"/>, or -1.</param>
     public void ShowGameOver(float seconds, IReadOnlyList<float> bestTimes, int rank)

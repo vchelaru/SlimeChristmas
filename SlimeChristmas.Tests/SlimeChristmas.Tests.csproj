@@ -18,5 +18,7 @@
   <ItemGroup>
     <Compile Include="..\SlimeChristmas\World.cs" LinkBase="Logic" />
     <Compile Include="..\SlimeChristmas\Logic\**\*.cs" LinkBase="Logic" />
+    <Compile Include="..\SlimeChristmas\Input\IAimInput.cs" Link="Input\IAimInput.cs" />
+    <Compile Include="..\SlimeChristmas\Input\RemoteAimInput.cs" Link="Input\RemoteAimInput.cs" />
   </ItemGroup>
 </Project>

@@ -11,12 +11,14 @@ public partial class GameScreen
     private void RegisterScenes()
     {
         Engine.RegisterValueSetter("Scene", "Number", number => SetUpScene((int)number));
+        Engine.RegisterValueSetter("Scene", "TogglePause", _ => TogglePause());
         Engine.RegisterStateProvider("performance", () => new { Report = Engine.Performance.GenerateReport(), Wall = Environment.TickCount64 });
         Engine.RegisterStateProvider("game", () => new
         {
             Time = _survivedSeconds,
             IsGameOver = _isGameOver,
             UsesRemotes,
+            IsPaused,
             Presents = _presents.Count,
             Slimes = _slimes.Instances.Select(s => new { s.X, s.Y, s.Z, State = s.State.ToString() }).ToArray(),
         });
