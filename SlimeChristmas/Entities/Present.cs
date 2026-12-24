@@ -57,7 +57,7 @@ public class Present : Entity
     public void Eat()
     {
         IsEaten = true;
-        Game.SpawnPuff(new Vector3(X, TopY, Z + SortOffset), 1.6f, $"scrap-{Color}");
+        Game.SpawnPuff(new Vector3(X, TopY, Z + SortOffset), 1.1f, $"scrap-{Color}");
         Show($"present-{Color}-eaten", 0f);
     }
 

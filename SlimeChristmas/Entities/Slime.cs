@@ -33,9 +33,15 @@ public class Slime : Entity
     // How far the hat trails behind the head, in art units.
     private readonly JellySpring _hatLift = new(0f, stiffness: 260f, damping: 13f);
 
+    // Degrees that the loose ends of the clothes are turned.
+    private readonly JellySpring _hatSwing = new(0f, stiffness: 190f, damping: 8f);
+    private readonly JellySpring _scarfSwing = new(0f, stiffness: 260f, damping: 10f);
+    private readonly JellySpring _leftArm = new(0f, stiffness: 1500f, damping: 60f);
+    private readonly JellySpring _rightArm = new(0f, stiffness: 1500f, damping: 60f);
+
     private SlimeArt _art = null!;
-    private ShapeSvg? _hat;
-    private ShapeSvg? _scarf;
+    private Clothing? _hat;
+    private Clothing? _scarf;
     private SvgDrawing _drawing = null!;
     private SvgDrawing _paws = null!;
     private SvgDrawing _shadow = null!;
@@ -44,6 +50,8 @@ public class Slime : Entity
     private float _age;
     private float _secondsSinceHit = float.MaxValue;
     private float _previousHeight;
+    private float _previousX;
+    private float _previousTop;
     private bool _hasBurst;
 
     private Present? _target;
@@ -96,9 +104,9 @@ public class Slime : Entity
         _art = new SlimeArt(SlimeArt.Colors[Engine.Random.Next(SlimeArt.Colors.Length)]);
         // A hat, a scarf, or now and then both.
         int clothes = Engine.Random.Next(5);
-        if (clothes >= 2) _hat = ArtLibrary.Get("hat");
-        if (clothes <= 2) _scarf = ArtLibrary.Get(Engine.Random.Next(2) == 0 ? "scarf-red" : "scarf-blue");
-        _age = Engine.Random.Between(0f, SlimePose.BlinkEverySeconds);
+        if (clothes >= 2) _hat = Clothing.Hat;
+        if (clothes <= 2) _scarf = Engine.Random.Next(2) == 0 ? Clothing.RedScarf : Clothing.BlueScarf;
+        _age = Engine.Random.Between(0f, 10f);
 
         Enter(SlimeState.Burrowed, Tuning.WobbleSeconds);
         PreviousCenter = Center;
@@ -148,6 +156,9 @@ public class Slime : Entity
         PreviousCenter = Center;
         Enter(SlimeState.Resting, Tuning.HopRestSeconds);
     }
+
+    /// <summary>For scripted scenes.</summary>
+    public void WearEverything() => (_hat, _scarf) = (Clothing.Hat, Clothing.RedScarf);
 
     private void Enter(SlimeState state, float duration)
     {
@@ -205,7 +216,6 @@ public class Slime : Entity
                 if (_target is { IsEaten: false })
                 {
                     _target.Eat();
-                    Game.SpawnPuff(Feet, 1.5f);
                     Enter(SlimeState.Leaving, Tuning.LeaveSeconds);
                 }
                 else
@@ -260,7 +270,7 @@ public class Slime : Entity
     {
         _age += seconds;
         _secondsSinceHit += seconds;
-        var face = SlimePose.ChooseFace(State, _stateSeconds, _secondsSinceHit, _age);
+        var face = SlimePose.ChooseFace(State, Progress, _stateSeconds, _secondsSinceHit);
         _stretch.Update(SlimePose.GetTargetStretch(State, Progress, face), seconds);
         // The hat is dragged along behind the head.
         float height = Y - World.GroundY;
@@ -278,6 +288,8 @@ public class Slime : Entity
         var stretch = new Vector2(1f / MathF.Sqrt(MathF.Max(tall, 0.35f)), tall);
         bool isChewing = State == SlimeState.Chewing;
         float scale = Tuning.Scale * (isChewing ? ChewingArtScale : RestingArtScale);
+
+        UpdateLooseParts(height / scale, tall, scale, seconds);
 
         _drawing.Begin(new Vector3(X, World.GroundY, Z), scale, sortOffset: _sortOffset);
         if (State == SlimeState.Burrowed) DrawBurrowed();
@@ -308,6 +320,23 @@ public class Slime : Entity
         _shadow.End();
     }
 
+    /// <summary>Drags the arms and the loose ends of the clothes along behind the body.</summary>
+    /// <param name="feetHeight">Height of the feet above the ground in art units.</param>
+    private void UpdateLooseParts(float feetHeight, float tall, float scale, float seconds)
+    {
+        float top = feetHeight + ArtHeight * tall;
+        if (seconds > 0f)
+        {
+            float swing = SlimePose.GetSwing((top - _previousTop) / seconds, (X - _previousX) / scale / seconds);
+            _hatSwing.Update(swing, seconds);
+            _scarfSwing.Update(swing * 0.8f, seconds);
+        }
+        _previousTop = top;
+        _previousX = X;
+        _leftArm.Update(SlimePose.GetArmAngle(State, Progress, _secondsSinceHit, _age, -1), seconds);
+        _rightArm.Update(SlimePose.GetArmAngle(State, Progress, _secondsSinceHit, _age, 1), seconds);
+    }
+
     /// <param name="feet">Y of the feet in art units, where the ground is 0 and up is negative.</param>
     private void DrawBody(SlimeFace face, Vector2 stretch, float feet)
     {
@@ -327,27 +356,31 @@ public class Slime : Entity
         void Draw(ShapeSvg svg, float x, float y, float rotation, float scaleX, float scaleY) =>
             _drawing.Draw(svg, x * cos - y * sin, feet + x * sin + y * cos, rotation + lean, scaleX, scaleY);
 
+        Vector2 Lean(float x, float y) => new(x * cos - y * sin, feet + x * sin + y * cos);
+
+        void DrawArm(float side, float angle)
+        {
+            var (up, outward) = MathF.SinCos(angle * MathF.PI / 180f);
+            Draw(_art.Arm, side * (74f * stretch.X + 30f * outward), -62f * stretch.Y - 34f * up, -side * angle, 1f, 1f);
+        }
+
         if (!isChewing)
         {
-            // Arms fly up in the air.
-            float raised = Math.Clamp(-feet / 90f, 0f, 1f);
-            float armY = (-52f - 44f * raised) * stretch.Y;
-            float armAngle = 70f - 45f * raised + 6f * MathF.Sin(_age * 9f);
-            Draw(_art.Arm, -98f * stretch.X, armY, armAngle, 1f, 1f);
-            Draw(_art.Arm, 98f * stretch.X, armY, -armAngle, 1f, 1f);
+            DrawArm(-1f, _leftArm.Value);
+            DrawArm(1f, _rightArm.Value);
         }
         Draw(isChewing ? _art.BigBody : _art.Body, 0f, 0f, 0f, stretch.X, stretch.Y);
 
         // The face follows the body but keeps its proportions.
         float faceScale = MathF.Min(1f, stretch.Y * 1.25f);
         // While it rests it looks to one side and then the other.
-        float glance = State == SlimeState.Resting ? 11f * MathF.Sin(Progress * MathF.Tau) : 0f;
+        float glance = State == SlimeState.Resting ? 15f * SlimePose.GetGlance(Progress) : 0f;
         Draw(_art.GetFace(face), glance, isChewing ? 0f : -82f * stretch.Y, 0f, faceScale, faceScale);
-        if (_scarf != null) Draw(_scarf, 0f, 4f, 0f, stretch.X, stretch.X);
+        _scarf?.Draw(_drawing, Lean(0f, 4f), lean, MathF.Min(stretch.X, 1.3f), _scarfSwing.Value);
         if (_hat != null)
         {
             float wobble = Math.Clamp(_hatLift.Value, -14f, 26f);
-            Draw(_hat, 0f, -artHeight * stretch.Y + 14f - MathF.Max(0f, wobble), -8f - wobble * 0.5f, 0.86f, 0.86f);
+            _hat.Draw(_drawing, Lean(0f, -artHeight * stretch.Y + 14f - MathF.Max(0f, wobble)), lean - 8f - wobble * 0.5f, 0.86f, _hatSwing.Value);
         }
         foreach (var (offset, rotation, snowScale) in _stuckSnow)
             Draw(ArtLibrary.Get("splat"), offset.X * stretch.X, offset.Y * stretch.Y * artHeight / ArtHeight, rotation, snowScale, snowScale);
@@ -361,7 +394,7 @@ public class Slime : Entity
         float sway = MathF.Sin(_stateSeconds * 14f);
         if (_hat != null)
         {
-            _drawing.Draw(_hat, 0f, 30f - 34f * peek, sway * 5f, 0.6f);
+            _hat.Draw(_drawing, new Vector2(0f, 30f - 34f * peek), sway * 5f, 0.6f, -sway * 12f);
             return;
         }
         _drawing.Draw(_art.Arm, -34f, 10f - 46f * peek, 70f + sway * 12f);
@@ -380,9 +413,9 @@ public class Slime : Entity
         {
             _drawing.Draw(mound, scale: MathF.Min(1f, (1f - Progress) * 3f) * 1.05f);
         }
-        else if (State == SlimeState.Leaving)
+        else if (State == SlimeState.Leaving && Progress > SlimePose.SinkStart)
         {
-            _drawing.Draw(mound, scale: MathF.Min(1f, Progress * 2.5f) * 1.05f);
+            _drawing.Draw(mound, scale: MathF.Min(1f, (Progress - SlimePose.SinkStart) * 6f) * 1.05f);
         }
     }
 
@@ -390,8 +423,8 @@ public class Slime : Entity
     {
         float along = (Progress - BurstProgress) / (1f - BurstProgress);
         float up = 4f * 190f * along * (1f - along);
-        if (_hat != null) _drawing.Draw(_hat, 30f * along, -20f - up, 360f * along, 0.86f);
-        if (_scarf != null) _drawing.Draw(_scarf, -20f * along, -up * 0.6f, -180f * along, 0.9f);
+        _hat?.Draw(_drawing, new Vector2(30f * along, -20f - up), 360f * along, 0.86f, -50f * along);
+        _scarf?.Draw(_drawing, new Vector2(-20f * along, -up * 0.6f), -180f * along, 0.9f, 50f * along);
     }
 
     private void DrawPaws(SvgDrawing drawing, SlimeFace face, float y)

@@ -11,10 +11,10 @@ public class SlimePoseTests
     [Fact]
     public void ChooseFace_Chewing_OpensWideThenChewsThroughEveryMouth()
     {
-        SlimePose.ChooseFace(SlimeState.Chewing, 0f, NotHit, 1f).ShouldBe(SlimeFace.MouthOpen);
+        SlimePose.ChooseFace(SlimeState.Chewing, 0f, 0f, NotHit).ShouldBe(SlimeFace.MouthOpen);
 
         var faces = Enumerable.Range(0, 8)
-            .Select(i => SlimePose.ChooseFace(SlimeState.Chewing, SlimePose.FirstBiteSeconds + (i + 0.5f) * SlimePose.ChewStepSeconds, NotHit, 1f));
+            .Select(i => SlimePose.ChooseFace(SlimeState.Chewing, 0f, SlimePose.FirstBiteSeconds + (i + 0.5f) * SlimePose.ChewStepSeconds, NotHit));
 
         SlimeFace[] cycle = [SlimeFace.MouthHalf, SlimeFace.MouthShut, SlimeFace.MouthHalf, SlimeFace.MouthOpen];
         faces.ShouldBe(cycle.Concat(cycle));
@@ -25,13 +25,50 @@ public class SlimePoseTests
     [InlineData(SlimeState.Hopping, 0.8f, SlimeFace.Happy)]
     [InlineData(SlimeState.Defeated, 0.1f, SlimeFace.Dizzy)]
     public void ChooseFace_AfterHit_LooksHurtForAWhile(SlimeState state, float secondsSinceHit, SlimeFace expected) =>
-        SlimePose.ChooseFace(state, 0f, secondsSinceHit, 1f).ShouldBe(expected);
+        SlimePose.ChooseFace(state, 0f, 0f, secondsSinceHit).ShouldBe(expected);
 
     [Fact]
-    public void ChooseFace_Resting_BlinksNowAndThen()
+    public void GetGlance_Resting_LooksLeftBlinksLooksRight()
     {
-        SlimePose.ChooseFace(SlimeState.Resting, 0f, NotHit, SlimePose.BlinkEverySeconds + 0.01f).ShouldBe(SlimeFace.Blink);
-        SlimePose.ChooseFace(SlimeState.Resting, 0f, NotHit, SlimePose.BlinkEverySeconds + 1f).ShouldBe(SlimeFace.Calm);
+        SlimePose.GetGlance(0f).ShouldBe(0f);
+        SlimePose.GetGlance(0.25f).ShouldBe(-1f);
+        SlimePose.ChooseFace(SlimeState.Resting, 0.25f, 0f, NotHit).ShouldBe(SlimeFace.Calm);
+        SlimePose.ChooseFace(SlimeState.Resting, 0.4f, 0f, NotHit).ShouldBe(SlimeFace.Blink);
+        SlimePose.GetGlance(0.6f).ShouldBe(1f);
+        SlimePose.GetGlance(1f).ShouldBe(0f);
+    }
+
+    [Fact]
+    public void GetArmAngle_AroundAHop_SwingsBackThenWavesInTheAir()
+    {
+        SlimePose.GetArmAngle(SlimeState.Resting, 0.9f, NotHit, 1f, side: 1).ShouldBeLessThan(-40f);
+
+        var inTheAir = Enumerable.Range(0, 60).Select(i => SlimePose.GetArmAngle(SlimeState.Hopping, 0.5f, NotHit, i / 60f, side: 1)).ToList();
+        inTheAir.Min().ShouldBeGreaterThan(0f);
+        (inTheAir.Max() - inTheAir.Min()).ShouldBeGreaterThan(40f);
+    }
+
+    [Fact]
+    public void GetArmAngle_JustHit_FlailsAboveAndBelow()
+    {
+        var angles = Enumerable.Range(0, 30).Select(i => SlimePose.GetArmAngle(SlimeState.KnockedBack, 0.5f, 0.1f, i / 60f, side: -1)).ToList();
+        angles.Min().ShouldBeLessThan(-30f);
+        angles.Max().ShouldBeGreaterThan(60f);
+    }
+
+    [Theory]
+    [InlineData(-1200f, 0f, -54f)] // Falling lifts it.
+    [InlineData(200f, 0f, 9f)]
+    [InlineData(-9000f, 0f, -85f)]
+    [InlineData(0f, 300f, 9f)] // Moving right leaves it behind on the left.
+    public void GetSwing_CarriedAlong_TrailsBehindTheMotion(float riseSpeed, float sideSpeed, float expected) =>
+        SlimePose.GetSwing(riseSpeed, sideSpeed).ShouldBe(expected, tolerance: 0.01f);
+
+    [Fact]
+    public void GetTargetStretch_Leaving_GulpsTallThenFat()
+    {
+        SlimePose.GetTargetStretch(SlimeState.Leaving, 0.1f, SlimeFace.Full).ShouldBeGreaterThan(1.2f);
+        SlimePose.GetTargetStretch(SlimeState.Leaving, 0.5f, SlimeFace.Full).ShouldBeLessThan(0.8f);
     }
 
     [Fact]
