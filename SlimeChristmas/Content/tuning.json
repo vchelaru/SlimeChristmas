@@ -1,0 +1,46 @@
+{
+  // Distances are world units. Z is depth: higher is closer to the players.
+  "throw": {
+    "speed": 2000,
+    "gravity": 1200,
+    "cooldownSeconds": 0.35,
+    "snowballRadius": 13,
+    // The snowball leaves from here and flies straight until it reaches aimPlaneZ, then arcs.
+    // The camera is at Y 0, Z 1000. Keep the origin close to it: the straight part then stays under
+    // the pointer on screen and the arc only ever drops below it, so the reticles stay in order.
+    "originY": -9,
+    "originZ": 975,
+    // How far left and right of the middle the outer two players throw from.
+    "originSpreadX": 10,
+    "aimPlaneZ": 480
+  },
+  "slime": {
+    "hits": 3,
+    "hitRadius": 50,
+    "wobbleSeconds": 1.4,
+    "popSeconds": 0.6,
+    "hopSeconds": 0.75,
+    "hopRestSeconds": 0.35,
+    "hopHeight": 150,
+    "hopDistance": 230,
+    "knockbackDistance": 90,
+    "knockbackSeconds": 0.35,
+    "chewSeconds": 2.0,
+    "leaveSeconds": 0.8,
+    "spawnNearZ": -1000,
+    "spawnFarZ": -1550,
+    "spawnHalfWidth": 800
+  },
+  "ramp": {
+    "firstSpawnSeconds": 1.0,
+    "startSpawnInterval": 4.0,
+    "minSpawnInterval": 0.7,
+    // After this many seconds the spawn interval has halved; after twice as many it is a third.
+    "spawnHalvingSeconds": 60,
+    // One slime at a time at first, then one more allowed each time this passes.
+    "secondsPerExtraSlime": 20,
+    "maxSlimes": 14,
+    // Hop speed gained per minute: 0.25 means 25% faster after one minute, 50% after two.
+    "speedGainPerMinute": 0.25
+  }
+}

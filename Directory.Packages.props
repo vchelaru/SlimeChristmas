@@ -1,0 +1,4 @@
+<Project>
+  <!-- Same package versions as the engine this game builds from source. -->
+  <Import Project="../FlatRedBall2/Directory.Packages.props" />
+</Project>

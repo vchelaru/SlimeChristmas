@@ -1,0 +1,76 @@
+using SlimeChristmas.Entities;
+
+namespace SlimeChristmas.Screens;
+
+// Scripted states for tools/capture.ps1. They exist only while the engine's automation mode is on.
+public partial class GameScreen
+{
+    private void RegisterScenes()
+    {
+        Engine.RegisterValueSetter("Scene", "Number", number => SetUpScene((int)number));
+        Engine.RegisterStateProvider("game", () => new
+        {
+            Time = _survivedSeconds,
+            IsGameOver = _isGameOver,
+            Presents = _presents.Count,
+            Slimes = _slimes.Instances.Select(s => new { s.X, s.Y, s.Z, State = s.State.ToString() }).ToArray(),
+        });
+    }
+
+    private void SetUpScene(int number)
+    {
+        _isSpawning = false;
+        if (number == 10)
+        {
+            _hud.ShowSceneLabel("HIT WHILE CHEWING: LETS GO");
+            return;
+        }
+        _slimes.DestroyAll();
+        _snowballs.DestroyAll();
+        switch (number)
+        {
+            case 1:
+                _hud.ShowSceneLabel("START");
+                break;
+            case 2:
+                _hud.ShowSceneLabel("SLIMES AT SEVERAL DEPTHS");
+                SpawnSlime(-620f, -1500f);
+                PlaceSlime(520f, -1300f);
+                PlaceSlime(-420f, -800f);
+                PlaceSlime(330f, -350f);
+                PlaceSlime(-160f, 0f);
+                break;
+            case 3:
+                _hud.ShowSceneLabel("SNOWBALL IN FLIGHT");
+                PlaceSlime(0f, -900f);
+                break;
+            case 4:
+                _hud.ShowSceneLabel("HIT SLIME (2 OF 3 HITS)");
+                PlaceSlime(0f, -100f, _presents[1]);
+                break;
+            case 5:
+                _hud.ShowSceneLabel("SLIME CHEWING A PRESENT");
+                PlaceSlime(World.PresentX[1], World.PresentZ - 200f, _presents[1]);
+                break;
+            case 7:
+                _hud.ShowSceneLabel("STRAIGHT AHEAD: NEAR");
+                break;
+            case 8:
+                _hud.ShowSceneLabel("STRAIGHT AHEAD: MIDDLE");
+                break;
+            case 9:
+                _hud.ShowSceneLabel("STRAIGHT AHEAD: FAR");
+                break;
+            case 6:
+                _hud.ShowSceneLabel("GAME OVER");
+                foreach (var present in _presents) PlaceSlime(present.X, World.PresentZ - 200f, present);
+                break;
+        }
+    }
+
+    private void PlaceSlime(float x, float z, Present? target = null)
+    {
+        var slime = SpawnSlime(x, z);
+        slime.PlaceOnGround(x, z, target);
+    }
+}

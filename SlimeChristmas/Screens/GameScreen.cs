@@ -1,0 +1,274 @@
+using System.Diagnostics;
+using System.Numerics;
+using System.Text.Json;
+using FlatRedBall2;
+using FlatRedBall2.IO;
+using FlatRedBall2.Rendering;
+using SlimeChristmas.Entities;
+using SlimeChristmas.Input;
+using SlimeChristmas.Logic;
+using Color = Microsoft.Xna.Framework.Color;
+
+namespace SlimeChristmas.Screens;
+
+public partial class GameScreen : Screen
+{
+    public static readonly Color ShadowColor = new(168, 188, 218);
+
+    private const string TuningFile = "tuning.json";
+    private const string BestTimesKey = "best-times.json";
+
+    // Long enough that a throw in progress when the last present goes doesn't restart the game.
+    private const float RestartDelaySeconds = 0.7f;
+
+    private readonly PlayerSlot[] _players = new PlayerSlot[3];
+    private readonly List<Present> _presents = [];
+    private Factory<Slime> _slimes = null!;
+    private Factory<Snowball> _snowballs = null!;
+    private Factory<Puff> _puffs = null!;
+    private Hud _hud = null!;
+
+    private bool _isSpawning = true;
+    private bool _isGameOver;
+    private float _spawnTimer;
+    private float _survivedSeconds;
+    private float _gameOverSeconds;
+
+    public Layer ShadowLayer { get; } = new("Shadows");
+    public Layer WorldLayer { get; } = new("World");
+    public Layer ReticleLayer { get; } = new("Reticles");
+
+    public Tuning Tuning { get; private set; } = null!;
+
+    /// <summary>Hop speed relative to the start of the game.</summary>
+    public float SlimeSpeed => Difficulty.At(_survivedSeconds, Tuning.Ramp).SpeedMultiplier;
+
+    public override void CustomInitialize()
+    {
+        Camera.PerspectiveDistance = World.PerspectiveDistance;
+
+        Tuning = ReadTuning();
+        WatchContentDirectory("Content", path => { if (path == TuningFile) ReloadTuning(); });
+        _spawnTimer = Tuning.Ramp.FirstSpawnSeconds;
+
+        // Scenery stays off the layers, which puts it behind all of them.
+        Scenery.AddTo(this);
+        Layers.Add(ShadowLayer);
+        Layers.Add(WorldLayer);
+        Layers.Add(ReticleLayer);
+        _hud = new Hud(this);
+
+        _slimes = new Factory<Slime>(this);
+        _snowballs = new Factory<Snowball>(this);
+        _puffs = new Factory<Puff>(this);
+        CreatePresents();
+        CreatePlayers();
+        RegisterScenes();
+    }
+
+    public override void CustomActivity(FrameTime time)
+    {
+        float seconds = time.DeltaSeconds;
+
+        ResolveSnowballs();
+        UpdatePlayers(seconds);
+        foreach (var present in _presents)
+        {
+            present.ChewedAmount = _slimes
+                .Where(slime => slime.State == SlimeState.Chewing && slime.Target == present)
+                .Select(slime => slime.Progress)
+                .DefaultIfEmpty(0f)
+                .Max();
+        }
+        _presents.RemoveAll(present => present.IsEaten);
+
+        if (_isGameOver)
+        {
+            _gameOverSeconds += seconds;
+            return;
+        }
+
+        _survivedSeconds += seconds;
+        _hud.ShowTime(_survivedSeconds);
+        if (_presents.Count == 0) EndGame();
+        else if (_isSpawning) UpdateSpawning(seconds);
+    }
+
+    /// <summary>The present the fewest slimes are after, or null when none are left.</summary>
+    public Present? ChoosePresent()
+    {
+        var options = _presents.Where(present => !present.IsEaten)
+            .GroupBy(present => _slimes.Count(slime => slime.IsActive && slime.Target == present))
+            .MinBy(group => group.Key)?.ToList();
+        return options?[Engine.Random.Next(options.Count)];
+    }
+
+    public void SpawnPuff(Vector3 position, float size)
+    {
+        var puff = _puffs.Create(p => { p.Game = this; p.Size = size; });
+        puff.X = position.X;
+        puff.Y = position.Y;
+        // In front of whatever it hit.
+        puff.Z = position.Z + 1f;
+    }
+
+    private static Tuning ReadTuning()
+    {
+        using var stream = TitleContent.OpenStream("Content/" + TuningFile);
+        return Tuning.FromJson(stream);
+    }
+
+    private void ReloadTuning()
+    {
+        try
+        {
+            Tuning = ReadTuning();
+        }
+        catch (JsonException exception)
+        {
+            // Saved mid-edit: keep playing with the previous values.
+            Debug.WriteLine($"{TuningFile}: {exception.Message}");
+        }
+    }
+
+    private void CreatePresents()
+    {
+        var presents = new Factory<Present>(this);
+        (Color Box, Color Ribbon)[] colors =
+        [
+            (new Color(208, 52, 60), new Color(255, 214, 92)),
+            (new Color(58, 116, 214), Color.White),
+            (new Color(236, 168, 40), new Color(196, 44, 60)),
+            (new Color(142, 74, 190), new Color(150, 232, 170)),
+        ];
+        for (int i = 0; i < World.PresentX.Length; i++)
+        {
+            _presents.Add(presents.Create(present =>
+            {
+                present.Game = this;
+                present.X = World.PresentX[i];
+                (present.Color, present.RibbonColor) = colors[i];
+            }));
+        }
+    }
+
+    private void CreatePlayers()
+    {
+        var reticles = new Factory<ReticleArc>(this);
+        (Color Color, float Seat, IAimInput? Input)[] seats =
+        [
+            (new Color(235, 40, 50), -1f, new MouseAimInput(Engine.Input.Cursor, Camera)),
+            (new Color(40, 170, 70), 0f, null),
+            (new Color(40, 100, 240), 1f, null),
+        ];
+        for (int i = 0; i < seats.Length; i++)
+        {
+            var (color, seat, input) = seats[i];
+            _players[i] = new PlayerSlot(color, seat, input)
+            {
+                Reticles = reticles.Create(arc => { arc.Game = this; arc.Color = color; }),
+            };
+        }
+    }
+
+    private void UpdatePlayers(float seconds)
+    {
+        bool isAlone = _players.Count(player => player.IsConnected) == 1;
+        foreach (var player in _players)
+        {
+            player.Reticles.IsVisible = player.IsConnected;
+            if (!player.IsConnected) continue;
+
+            var trajectory = player.GetTrajectory(isAlone, Tuning.Throw, Camera);
+            player.Reticles.Show(trajectory);
+
+            if (_isGameOver)
+            {
+                if (_gameOverSeconds >= RestartDelaySeconds && player.Input!.WasFirePressed) RestartScreen();
+            }
+            else if (player.TryThrow(seconds, Tuning.Throw))
+            {
+                _snowballs.Create(ball =>
+                {
+                    ball.Game = this;
+                    ball.Flight = new SnowballFlight(trajectory);
+                    ball.Radius = Tuning.Throw.SnowballRadius;
+                    ball.AimPlaneZ = Tuning.Throw.AimPlaneZ;
+                });
+            }
+        }
+    }
+
+    private void ResolveSnowballs()
+    {
+        // Enumerating a factory walks a copy, so destroying as we go is safe.
+        foreach (var ball in _snowballs)
+        {
+            Slime? hit = null;
+            float firstTime = float.MaxValue;
+            foreach (var slime in _slimes.Instances)
+            {
+                if (slime.CanBeHit
+                    && SweptSphere.Touches(ball.Flight.PreviousPosition, ball.Flight.Position,
+                        slime.PreviousCenter, slime.Center, ball.Radius + Tuning.Slime.HitRadius, out float time)
+                    && time < firstTime)
+                {
+                    hit = slime;
+                    firstTime = time;
+                }
+            }
+
+            if (hit != null)
+            {
+                var impact = Vector3.Lerp(ball.Flight.PreviousPosition, ball.Flight.Position, firstTime);
+                hit.TakeHit(impact);
+                SpawnPuff(impact, 1f);
+                ball.Destroy();
+            }
+            else if (ball.Flight.HasLanded)
+            {
+                SpawnPuff(ball.Flight.Position, 0.8f);
+                ball.Destroy();
+            }
+        }
+    }
+
+    private void UpdateSpawning(float seconds)
+    {
+        var difficulty = Difficulty.At(_survivedSeconds, Tuning.Ramp);
+        _spawnTimer -= seconds;
+        if (_spawnTimer > 0f || _slimes.Count(slime => slime.IsActive) >= difficulty.MaxSlimes) return;
+
+        _spawnTimer = difficulty.SpawnInterval;
+        var tuning = Tuning.Slime;
+        SpawnSlime(
+            Engine.Random.Between(-tuning.SpawnHalfWidth, tuning.SpawnHalfWidth),
+            Engine.Random.Between(tuning.SpawnFarZ, tuning.SpawnNearZ));
+    }
+
+    private Slime SpawnSlime(float x, float z) => _slimes.Create(slime =>
+    {
+        slime.Game = this;
+        slime.X = x;
+        slime.Z = z;
+    });
+
+    private async void EndGame()
+    {
+        _isGameOver = true;
+        var times = new List<float>();
+        try
+        {
+            if (await Engine.Storage.ReadTextAsync(BestTimesKey, Token) is { } json)
+                times = JsonSerializer.Deserialize<List<float>>(json) ?? times;
+        }
+        catch (JsonException exception)
+        {
+            Debug.WriteLine($"{BestTimesKey}: {exception.Message}");
+        }
+
+        int rank = BestTimes.Insert(times, _survivedSeconds);
+        _hud.ShowGameOver(_survivedSeconds, times, rank);
+        if (rank >= 0) await Engine.Storage.WriteTextAsync(BestTimesKey, JsonSerializer.Serialize(times));
+    }
+}

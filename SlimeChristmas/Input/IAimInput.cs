@@ -1,0 +1,15 @@
+using System.Numerics;
+
+namespace SlimeChristmas.Input;
+
+/// <summary>One player's pointer: a mouse now, a Wii remote later.</summary>
+public interface IAimInput
+{
+    /// <summary>0,0 is the top left of the screen and 1,1 the bottom right.</summary>
+    Vector2 ScreenPosition { get; }
+
+    /// <summary>True only on the frame the throw button goes down.</summary>
+    bool WasFirePressed { get; }
+
+    bool IsConnected { get; }
+}
