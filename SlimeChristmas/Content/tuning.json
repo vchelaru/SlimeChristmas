@@ -22,7 +22,7 @@
     "wobbleSeconds": 1.4,
     "popSeconds": 0.6,
     "hopSeconds": 0.75,
-    "hopRestSeconds": 0.35,
+    "hopRestSeconds": 0.49,
     "hopHeight": 150,
     "hopDistance": 230,
     "knockbackDistance": 90,
