@@ -154,11 +154,15 @@ public class Slime : Entity
         _stretch.Reset(1f);
         Feet = new Vector3(x, World.GroundY, z);
         PreviousCenter = Center;
-        Enter(SlimeState.Resting, Tuning.HopRestSeconds);
+        Rest();
     }
 
     /// <summary>For scripted scenes.</summary>
     public void WearEverything() => (_hat, _scarf) = (Clothing.Hat, Clothing.RedScarf);
+
+    private void Rest() => Enter(
+        SlimeState.Resting,
+        HopRest.GetSeconds(Z, World.PresentZ, Tuning.SpawnFarZ, Tuning.NearRestSeconds, Tuning.FarRestSeconds));
 
     private void Enter(SlimeState state, float duration)
     {
@@ -201,7 +205,7 @@ public class Slime : Entity
                 break;
             case SlimeState.Popping:
             case SlimeState.KnockedBack:
-                Enter(SlimeState.Resting, Tuning.HopRestSeconds);
+                Rest();
                 break;
             case SlimeState.Resting:
                 StartHop();
@@ -209,7 +213,7 @@ public class Slime : Entity
             case SlimeState.Hopping:
                 Game.LeaveTrack(Feet, HalfWidth * Tuning.Scale);
                 if (_target is { IsEaten: false } && Z == World.PresentZ) Enter(SlimeState.Chewing, Tuning.ChewSeconds);
-                else Enter(SlimeState.Resting, Tuning.HopRestSeconds);
+                else Rest();
                 break;
             case SlimeState.Chewing:
                 // Another slime may have finished this present first.
@@ -221,7 +225,7 @@ public class Slime : Entity
                 else
                 {
                     Y = World.GroundY;
-                    Enter(SlimeState.Resting, Tuning.HopRestSeconds);
+                    Rest();
                 }
                 break;
             case SlimeState.Leaving:

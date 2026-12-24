@@ -41,7 +41,8 @@ public class SlimeTuning
     public required float WobbleSeconds { get; init; }
     public required float PopSeconds { get; init; }
     public required float HopSeconds { get; init; }
-    public required float HopRestSeconds { get; init; }
+    public required float NearRestSeconds { get; init; }
+    public required float FarRestSeconds { get; init; }
     public required float HopHeight { get; init; }
     public required float HopDistance { get; init; }
     public required float KnockbackDistance { get; init; }

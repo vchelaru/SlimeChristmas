@@ -22,7 +22,9 @@
     "wobbleSeconds": 1.4,
     "popSeconds": 0.6,
     "hopSeconds": 0.9,
-    "hopRestSeconds": 1.0,
+    // Rest between hops, by depth: near at the presents, far at spawnFarZ, evenly in between.
+    "nearRestSeconds": 1.0,
+    "farRestSeconds": 2.0,
     "hopHeight": 215,
     "hopDistance": 465,
     "knockbackDistance": 90,
