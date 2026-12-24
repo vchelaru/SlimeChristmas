@@ -267,21 +267,21 @@ def flake(r):
     return d.strip()
 
 def reticle(kind):
-    color, dark = RETICLES[kind]
-    # See-through, so that players' reticles blend where they cross.
-    halo, tint = dict(stroke="#fff", stroke_opacity=.55), dict(fill=color, fill_opacity=.72, stroke=dark, stroke_opacity=.75)
+    color, _ = RETICLES[kind]
+    # Hollow, so that a reticle never hides the slime behind it, and players' reticles blend where they cross.
+    halo = dict(fill="none", stroke="#fff", stroke_opacity=.35)
+    edge = dict(fill=color, fill_opacity=.08, stroke=color, stroke_opacity=.75)
     if kind == "flake":
-        return "".join(line(flake(44), c, w, stroke_opacity=o) for c, w, o in [("#ffffff", 27, .55), (dark, 17, .6), (color, 9, .8)]) + circle(0, 0, 6, fill="#fff")
+        return line(flake(44), "#ffffff", 14, stroke_opacity=.35) + line(flake(44), color, 7, stroke_opacity=.75)
     d, y, out = (star(46, .52), 0, "") if kind == "star" else (BELL, -8, "")
-    if kind == "bell": out = circle(0, 36, 10, fill="none", stroke_width=16, **halo) + circle(0, 36, 10, stroke_width=6, **tint)
-    out += path(d, fill="none", stroke_width=22, stroke_linejoin="round", **halo) + path(d, stroke_width=10, stroke_linejoin="round", **tint)
-    if kind == "bell": out += line("M-31,17 L31,17", "#fff", 6)
-    return out + circle(0, y, 10, fill="#fff") + circle(0, y, 4.5, fill=dark)
+    if kind == "bell": out = circle(0, 36, 9, stroke_width=11, **halo) + circle(0, 36, 9, stroke_width=5, **edge)
+    out += path(d, stroke_width=14, stroke_linejoin="round", **halo) + path(d, stroke_width=7, stroke_linejoin="round", **edge)
+    return out + circle(0, y, 5, fill=color, fill_opacity=.8)
 
 def throwing():
     for kind, (color, _) in RETICLES.items():
         write(f"reticle-{kind}", reticle(kind), 62, 62)
-        write(f"landing-{kind}", ellipse(0, 0, 100, 100 * FLAT, fill="#fff", fill_opacity=.4, stroke="#fff", stroke_width=18, stroke_opacity=.6)
+        write(f"landing-{kind}", ellipse(0, 0, 100, 100 * FLAT, fill="#fff", fill_opacity=.15, stroke="#fff", stroke_width=16, stroke_opacity=.4)
               + ellipse(0, 0, 100, 100 * FLAT, fill="none", stroke=color, stroke_width=9, stroke_opacity=.8), 112, 38)
     write("shadow", ellipse(0, 0, 100, 100 * FLAT, fill="#4f7fbd", opacity=.55), 100, 26)
     for i in range(4):
