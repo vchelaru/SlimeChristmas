@@ -41,6 +41,8 @@ public partial class GameScreen : Screen
     public Layer ShadowLayer { get; } = new("Shadows");
     public Layer WorldLayer { get; } = new("World");
 
+    public RemoteHub Remotes { get; set; } = null!;
+
     public Tuning Tuning { get; private set; } = null!;
 
     /// <summary>Hop speed relative to the start of the game.</summary>
@@ -75,6 +77,7 @@ public partial class GameScreen : Screen
     {
         float seconds = time.DeltaSeconds;
 
+        Remotes.Update(seconds, Tuning.Remote);
         _snowfall.Update(seconds);
         ResolveSnowballs();
         UpdatePlayers(seconds);
@@ -179,16 +182,17 @@ public partial class GameScreen : Screen
     private void CreatePlayers()
     {
         var reticles = new Factory<ReticleArc>(this);
-        (Color Color, string Shape, float Seat, IAimInput? Input)[] seats =
+        (Color Color, string Shape, float Seat, IAimInput[] Inputs)[] seats =
         [
-            (new Color(242, 48, 76), "star", -1f, new MouseAimInput(Engine.Input.Cursor, Camera)),
-            (new Color(18, 161, 80), "bell", 0f, null),
-            (new Color(34, 114, 240), "flake", 1f, null),
+            (new Color(242, 48, 76), "star", -1f,
+                [Remotes.Seats[0], new MouseAimInput(Engine.Input.Cursor, Camera, Remotes)]),
+            (new Color(18, 161, 80), "bell", 0f, [Remotes.Seats[1]]),
+            (new Color(34, 114, 240), "flake", 1f, [Remotes.Seats[2]]),
         ];
         for (int i = 0; i < seats.Length; i++)
         {
-            var (color, shape, seat, input) = seats[i];
-            _players[i] = new PlayerSlot(color, seat, input)
+            var (color, shape, seat, inputs) = seats[i];
+            _players[i] = new PlayerSlot(color, seat, inputs)
             {
                 Reticles = reticles.Create(arc => { arc.Game = this; arc.Color = color; arc.Shape = shape; }),
             };
@@ -218,6 +222,7 @@ public partial class GameScreen : Screen
                 _snowballs.Create(ball =>
                 {
                     ball.Game = this;
+                    ball.Player = player;
                     ball.Flight = new SnowballFlight(trajectory);
                     ball.Radius = Tuning.Throw.SnowballRadius;
                     ball.AimPlaneZ = Tuning.Throw.AimPlaneZ;
@@ -249,6 +254,7 @@ public partial class GameScreen : Screen
             {
                 var impact = Vector3.Lerp(ball.Flight.PreviousPosition, ball.Flight.Position, firstTime);
                 hit.TakeHit(impact);
+                ball.Player.Input?.Rumble();
                 SpawnPuff(impact, 1f);
                 ball.Destroy();
             }

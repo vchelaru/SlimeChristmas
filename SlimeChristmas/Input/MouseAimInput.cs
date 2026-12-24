@@ -4,7 +4,8 @@ using FlatRedBall2.Rendering;
 
 namespace SlimeChristmas.Input;
 
-public class MouseAimInput(ICursor cursor, Camera camera) : IAimInput
+/// <summary>Steps aside as soon as a Wii remote is connected.</summary>
+public class MouseAimInput(ICursor cursor, Camera camera, RemoteHub remotes) : IAimInput
 {
     public Vector2 ScreenPosition
     {
@@ -21,5 +22,5 @@ public class MouseAimInput(ICursor cursor, Camera camera) : IAimInput
     }
 
     public bool WasFirePressed => cursor.PrimaryPressed;
-    public bool IsConnected => true;
+    public bool IsConnected => !remotes.IsAnyConnected;
 }

@@ -20,6 +20,9 @@ public class Snowball : Entity
     public float Radius { get; set; }
     public float AimPlaneZ { get; set; }
 
+    /// <summary>Who threw it.</summary>
+    public PlayerSlot Player { get; set; } = null!;
+
     public GameScreen Game { get; set; } = null!;
 
     public override void CustomInitialize()

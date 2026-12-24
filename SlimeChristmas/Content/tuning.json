@@ -33,6 +33,16 @@
     "spawnFarZ": -2400,
     "spawnHalfWidth": 1300
   },
+  // Wii remotes. WiiRemoteTest shows what these do.
+  "remote": {
+    // Higher needs less hand movement. Too high and the sensor bar leaves the remote's view near the screen edges.
+    "sensitivity": 1.4,
+    // Higher is steadier but slower. 0 is off. Quick movements are smoothed much less than this.
+    "smoothingSeconds": 0.05,
+    // Moves the pointer down by this share of the screen height. Negative moves it up.
+    // Below 0 (try -0.35) for a sensor bar above the screen, above 0 (try 0.35) for one below it.
+    "verticalOffset": 0
+  },
   "ramp": {
     "firstSpawnSeconds": 1.0,
     "startSpawnInterval": 4.0,

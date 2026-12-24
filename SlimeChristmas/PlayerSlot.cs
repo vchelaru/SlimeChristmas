@@ -8,13 +8,14 @@ namespace SlimeChristmas;
 
 /// <summary>One of the three co-op seats. A seat with no connected input takes no part in the game.</summary>
 /// <param name="seat">-1 is the left end of the screen, 1 the right.</param>
-public class PlayerSlot(Color color, float seat, IAimInput? input)
+/// <param name="inputs">Whatever can play from this seat. The first one that is connected does.</param>
+public class PlayerSlot(Color color, float seat, params IAimInput[] inputs)
 {
     private float _cooldown;
 
     public Color Color { get; } = color;
-    public IAimInput? Input { get; } = input;
-    public bool IsConnected => Input is { IsConnected: true };
+    public IAimInput? Input => Array.Find(inputs, input => input.IsConnected);
+    public bool IsConnected => Input != null;
     public required ReticleArc Reticles { get; init; }
 
     /// <summary>The throw the player would make right now.</summary>

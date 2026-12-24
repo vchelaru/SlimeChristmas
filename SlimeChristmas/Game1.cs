@@ -2,6 +2,7 @@ using FlatRedBall2;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
+using SlimeChristmas.Input;
 using SlimeChristmas.Screens;
 
 namespace SlimeChristmas;
@@ -9,6 +10,7 @@ namespace SlimeChristmas;
 public class Game1 : Game
 {
     private readonly GraphicsDeviceManager _graphics;
+    private readonly RemoteHub _remotes = new();
 
     public Game1()
     {
@@ -39,7 +41,9 @@ public class Game1 : Game
             StorageName = "SlimeChristmas",
             // Scripted runs must not touch the family's best times.
             StorageRootDirectory = isScripted ? Path.Combine(AppContext.BaseDirectory, "scripted-saves") : null,
-        });
+        }, screen => screen.Remotes = _remotes);
+        // Scripted runs play with their own pointer.
+        if (!isScripted) _remotes.StartScanning();
     }
 
     protected override void Update(GameTime gameTime)
@@ -47,6 +51,12 @@ public class Game1 : Game
         if (Keyboard.GetState().IsKeyDown(Keys.Escape)) Exit();
         FlatRedBallService.Default.Update(gameTime);
         base.Update(gameTime);
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing) _remotes.Dispose();
+        base.Dispose(disposing);
     }
 
     protected override void Draw(GameTime gameTime)
