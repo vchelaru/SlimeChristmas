@@ -10,7 +10,7 @@ public class Present : Entity
 {
     public const float Height = 78f;
 
-    /// <summary>Keeps a present in front of the slimes that chew it at the same depth.</summary>
+    /// <summary>Keeps a present in front of slimes on the ground at the same depth.</summary>
     public const float SortOffset = 0.1f;
 
     // World units per unit of the art, in which the front is 260 wide.
@@ -29,8 +29,8 @@ public class Present : Entity
 
     public bool IsEaten { get; private set; }
 
-    /// <summary>World Y where a chewing slime sits.</summary>
-    public float TopY => World.GroundY + Height * _health.SeatHeight;
+    /// <summary>World Y of the middle of the lid, where a chewing slime sits.</summary>
+    public const float TopY = World.GroundY + Height + 13f;
 
     public override void CustomInitialize()
     {

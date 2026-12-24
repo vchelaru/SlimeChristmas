@@ -24,7 +24,7 @@ public class Slime : Entity
     private const float ArtHeight = 150f;
     private const float ChewingArtHeight = 196f;
 
-    // World units above the bitten edge of the present.
+    // World units above the lid of the present.
     private const float PawHeight = 12f;
 
     private readonly List<(Vector2 Offset, float Rotation, float Scale)> _stuckSnow = [];
@@ -186,7 +186,7 @@ public class Slime : Entity
                 Feet = Vector3.Lerp(_moveFrom, _moveTo, Progress) + new Vector3(0f, Arc(30f), 0f);
                 break;
             case SlimeState.Chewing:
-                Y = _target!.TopY;
+                Y = Present.TopY;
                 break;
             case SlimeState.Leaving:
                 Y = MathF.Max(World.GroundY, Y - 6f);
@@ -258,7 +258,7 @@ public class Slime : Entity
             float distance = toGoal.Length();
             // Stretch the last hop a little rather than finish with a tiny one.
             _moveTo = distance <= Tuning.HopDistance * 1.3f
-                ? goal with { Y = _target.TopY }
+                ? goal with { Y = Present.TopY }
                 : Feet + toGoal * (Tuning.HopDistance / distance);
         }
         Enter(SlimeState.Hopping, Tuning.HopSeconds);
@@ -297,7 +297,8 @@ public class Slime : Entity
 
         UpdateLooseParts(height / scale, tall, scale, seconds);
 
-        _drawing.Begin(new Vector3(X, World.GroundY, Z), scale, sortOffset: _sortOffset);
+        // On a present it sits on top of the lid, so it is drawn over it.
+        _drawing.Begin(new Vector3(X, World.GroundY, Z), scale, sortOffset: _sortOffset + (isChewing ? Present.SortOffset : 0f));
         if (State == SlimeState.Burrowed) DrawBurrowed();
         else if (_hasBurst) DrawClothesFlyingOff();
         else DrawBody(face, stretch, -height / scale);
@@ -312,7 +313,7 @@ public class Slime : Entity
         _paws.IsVisible = isFront;
         if (isFront)
         {
-            _paws.Begin(new Vector3(X, Y + PawHeight, Z), scale, sortOffset: Present.SortOffset * 2f);
+            _paws.Begin(new Vector3(X, Y + PawHeight, Z), scale, sortOffset: Present.SortOffset * 3f);
             DrawPaws(_paws, face, 0f);
             _paws.End();
         }

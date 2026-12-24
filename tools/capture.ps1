@@ -43,7 +43,7 @@ Set-Scene 12; Move-Pointer 811 421; Step 2; Save-Shot '13-short'
 Set-Scene 13; Move-Pointer 806 368; Step 2; Save-Shot '14-on-target'
 Set-Scene 14; Move-Pointer 801 307; Step 2; Save-Shot '15-overshoot'
 
-Set-Scene 6; Step 260; Save-Shot '6-game-over'
+Set-Scene 6; Step 330; Save-Shot '6-game-over'
 $commands.Add(@{ cmd = 'quit' })
 
 $script = Join-Path ([IO.Path]::GetTempPath()) "slime-capture-$PID.jsonl"

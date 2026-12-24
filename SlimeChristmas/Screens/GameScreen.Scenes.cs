@@ -127,8 +127,8 @@ public partial class GameScreen
                 break;
             case 24:
             case 25:
-                _hud.ShowSceneLabel(number == 24 ? "PRESENT DAMAGE 0 TO 3" : "PRESENT DAMAGE 3 TO 6");
-                for (int i = 0; i < _presents.Count; i++) _presents[i].SetDamage((i + (number == 24 ? -0.5f : 2.5f)) / (PresentHealth.Stages - 1));
+                _hud.ShowSceneLabel(number == 24 ? "PRESENT DAMAGE 0 TO 3" : "PRESENT DAMAGE 2 TO 5");
+                for (int i = 0; i < _presents.Count; i++) _presents[i].SetDamage((i + (number == 24 ? -0.5f : 1.5f)) / (PresentHealth.Stages - 1));
                 break;
             case 26:
                 _hud.ShowSceneLabel("SNOW TURNS WITH THE FACE");

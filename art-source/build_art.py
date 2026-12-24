@@ -181,7 +181,7 @@ class Box:
 GIFTS = dict(
     red=("#ff5d6c", "#dc3a52", "#ff8c95", "#fff2c9", "#e8c77a", "#8f1d33"), yellow=("#ffd04a", "#eda828", "#ffe58c", "#e8456b", "#b92c50", "#94600a"),
     green=("#46c98f", "#27a272", "#86e6b9", "#ffffff", "#c5ddeb", "#0f6146"), blue=("#5a9cff", "#3a78de", "#93c1ff", "#ffd75e", "#e0a92e", "#1d438f"))
-BITE_STAGES = 7   # PresentHealth.Stages; stage 1 still has its lid, without the bow and with a few nibbles
+DAMAGE_STAGES = 6   # PresentHealth.Stages
 
 def bow(ribbon, ribbon_dark, outline):
     q = dict(stroke=outline, stroke_width=5, stroke_linejoin="round")
@@ -193,51 +193,153 @@ def snow_at_base(y):
     return path(f"M-165,{n(y + 26)} C-150,{n(y - 14)} -105,{n(y - 20)} -80,{n(y - 4)} C-50,{n(y - 18)} -10,{n(y - 12)} 10,{n(y)} C50,{n(y - 18)} 90,{n(y - 16)} 110,{n(y - 2)} "
                 f"C145,{n(y - 12)} 165,{n(y + 8)} 170,{n(y + 26)}Z", fill="#fff")
 
-def gift(screen_x, colors, stage):
+def gift(screen_x, colors):
+    """An untouched present."""
     b = Box(screen_x)
     front, dark, light, ribbon, ribbon_dark, outline = colors
     q = dict(stroke=outline, stroke_width=5, stroke_linejoin="round")
-    near, far, middle, half = b.NEAR, b.FAR, (b.NEAR + b.FAR) / 2, .1
+    near, far, middle, half, h = b.NEAR, b.FAR, (b.NEAR + b.FAR) / 2, .1, b.HEIGHT
     base = b.at(0, 0, near)[1]
-    has_lid = stage < 2
-    h = b.HEIGHT * (1 if has_lid else 1 - .6 * stage / (BITE_STAGES - 1))
-
-    def bitten(y, x, dip):
-        """How far down the edge is bitten at x: a row of round bites with sharp peaks between them."""
-        across = ((x + 26) / 52) % 1 * 2 - 1
-        return y + (dip * math.sqrt(1 - across * across) if not has_lid else 0)
-    def face(x0, x1, z, dip):
-        """An upright face at depth z whose top edge is bitten."""
-        (l, floor), (r, _), top = b.at(x0, 0, z), b.at(x1, 0, z), b.at(x0, h, z)[1]
-        xs = [l + (r - l) * i / 40 for i in range(41)]
-        return [(x, bitten(top, x, dip)) for x in xs] + [(r, floor), (l, floor)]
+    def flat(x0, x1, z0, z1): return [b.at(x0, h, z0), b.at(x1, h, z0), b.at(x1, h, z1), b.at(x0, h, z1)]
 
     out = ellipse(0, base + 4, 165, 30, fill="#8fb8e2", opacity=.6)
-    if not has_lid:
-        out += polygon([b.at(b.left, 0, near), b.at(b.left, 0, far), b.at(b.right, 0, far), b.at(b.right, 0, near)], fill=lerp(dark, "#301030", .6))
-        far_side = b.left if b.side == b.right else b.right
-        out += polygon(face(b.left, b.right, far, 12), fill=lerp(dark, "#301030", .35), **q)
-        out += polygon([b.at(far_side, 0, near), b.at(far_side, 0, far), b.at(far_side, h, far), b.at(far_side, h, near)], fill=lerp(dark, "#301030", .5))
     out += polygon([b.at(b.side, 0, near), b.at(b.side, 0, far), b.at(b.side, h, far), b.at(b.side, h, near)], fill=dark, **q)
     out += polygon([b.at(b.side, 0, middle - half), b.at(b.side, 0, middle + half), b.at(b.side, h, middle + half), b.at(b.side, h, middle - half)], fill=ribbon_dark)
-    out += polygon(face(b.left, b.right, near, 20), fill=front, **q)
-    left, top, right = b.at(b.left, h, near)[0], b.at(b.left, h, near)[1], b.at(b.right, h, near)[0]
+    (left, top), right = b.at(b.left, h, near), b.at(b.right, h, near)[0]
+    out += polygon([(left, top), (right, top), (right, base), (left, base)], fill=front, **q)
+    out += dots(left, right, top, base, light)
+    out += polygon([b.at(b.center - half, h, near), b.at(b.center + half, h, near), b.at(b.center + half, 0, near), b.at(b.center - half, 0, near)], fill=ribbon)
+    out += (polygon(flat(b.left, b.right, near, far), fill=light, **q) + polygon(flat(b.left, b.right, middle - half * .7, middle + half * .7), fill=ribbon)
+            + polygon(flat(b.center - half, b.center + half, near, far), fill=ribbon))
+    return out + move(bow(ribbon, ribbon_dark, outline), *b.at(b.center, h, middle)) + snow_at_base(base)
+
+def dots(left, right, top, base, color):
+    out = ""
     for i in range(3):
         for j in range(4):
             x, y = left + (right - left) * (j + .5) / 4 + (12 if i % 2 else -12), base - 32 - i * 62
-            if abs(x) > 34 and left + 14 < x < right - 14 and y > top + (34 if not has_lid else 14): out += circle(x, y, 9, fill=light)
-    out += polygon(face(b.center - half, b.center + half, near, 20), fill=ribbon)
-    if has_lid:
-        def flat(x0, x1, z0, z1): return [b.at(x0, h, z0), b.at(x1, h, z0), b.at(x1, h, z1), b.at(x0, h, z1)]
-        out += (polygon(flat(b.left, b.right, near, far), fill=light, **q) + polygon(flat(b.left, b.right, middle - half * .7, middle + half * .7), fill=ribbon)
-                + polygon(flat(b.center - half, b.center + half, near, far), fill=ribbon))
-        if stage == 0: out += move(bow(ribbon, ribbon_dark, outline), *b.at(b.center, h, middle))
-        else:
-            # Bites out of the front edge, each cluster drawn as one hole.
-            bites = [(-92, 2, 17), (-68, 8, 20), (-42, 1, 15), (74, 4, 18), (98, 0, 14)]
-            for x, y, r in bites: out += circle(x, top + y, r, fill="none", stroke=outline, stroke_width=5)
-            for x, y, r in bites: out += circle(x, top + y, r, fill=lerp(dark, "#301030", .5))
-    return out + snow_at_base(base)
+            if abs(x) > 34 and left + 14 < x < right - 14 and y > top + 14: out += circle(x, y, 9, fill=color)
+    return out
+
+CARD, CARD_DARK, CARD_LIGHT, WOOD = "#d9a66b", "#b9824a", "#edc592", "#8a5a2e"
+
+def along(shape, start, end):
+    """The part of a closed outline from one point on it to another, in the outline's own order."""
+    def place(p):
+        best = None
+        for k, a in enumerate(shape):
+            c = shape[(k + 1) % len(shape)]
+            dx, dy = c[0] - a[0], c[1] - a[1]
+            t = max(0, min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy)))
+            at = a[0] + dx * t, a[1] + dy * t
+            distance = math.dist(at, p)
+            if best is None or distance < best[0] - .01: best = distance, k, t, at
+        return best[1:]
+    (i, t, first), (j, u, last) = place(start), place(end)
+    points = [first]
+    k = i
+    while k != j or (k == i and u < t and len(points) == 1):
+        k = (k + 1) % len(shape)
+        points.append(shape[k])
+    return points + [last]
+
+def tear(shape, start, end, inner, card, outline):
+    """Paper missing from start to end along the edge of a shape. inner is the ragged edge, from end back to start."""
+    edge = along(shape, start, end)
+    ragged = [edge[-1], *inner, edge[0]]
+    zig = [ragged[0]]
+    for (x, y), (x2, y2) in zip(ragged, ragged[1:]):
+        zig += [((x + x2) / 2 + (y2 - y) * .16, (y + y2) / 2 - (x2 - x) * .16), (x2, y2)]
+    d = "M" + " L".join(f"{n(float(x))},{n(float(y))}" for x, y in zig)
+    return (path(d, fill="none", stroke=outline, stroke_width=15, stroke_linejoin="round") + path(d, fill="none", stroke="#fff", stroke_width=9, stroke_linejoin="round")
+            + polygon(edge + zig[1:-1], fill=card))
+
+def crease(x, y, angle, ink, size=1):
+    """Folds that run into a face from where its edge is pushed in."""
+    return group(path("M0,0 C14,-3 24,-12 42,-12 M2,3 C18,4 30,10 52,6 M0,6 C8,14 16,24 30,27", fill="none", stroke=ink, stroke_width=4, stroke_linecap="round"), f"translate({n(x)} {n(y)}) rotate({angle}) scale({size})")
+
+def hollow(x, y, angle, ink, size=1):
+    """A soft dent: a long bent fold, shaded on the side that is pushed in, with a short one across it."""
+    return group(path("M-42,10 C-24,2 -8,-2 4,-14 C14,-8 30,-6 44,-14 C34,8 -14,24 -42,10Z", fill=ink, fill_opacity=.28)
+                 + path("M-42,10 C-24,2 -8,-2 4,-14 C14,-8 30,-6 44,-14 M4,-14 C2,-24 6,-32 12,-38", fill="none", stroke=ink, stroke_width=4, stroke_linecap="round", stroke_linejoin="round"), f"translate({n(x)} {n(y)}) rotate({angle}) scale({size})")
+
+def plaster(x, y, angle, size=1):
+    box = "M-22,-12 L22,-12 C38,-12 38,12 22,12 L-22,12 C-38,12 -38,-12 -22,-12Z"
+    return group(path(box, fill="#ffd9b8", stroke=WOOD, stroke_width=4) + path("M-11,-12 L11,-12 L11,12 L-11,12Z", fill="#fff3e6", stroke=WOOD, stroke_width=3), f"translate({n(x)} {n(y)}) rotate({angle}) scale({size})")
+
+def tape(x, y, angle): return group(path("M-42,-11 L42,-11 L37,-4 L42,3 L37,11 L-42,11 L-37,4 L-42,-3Z", fill="#fff6c9", stroke=WOOD, stroke_width=3), f"translate({n(x)} {n(y)}) rotate({angle})")
+
+def damaged(screen_x, colors, stage):
+    """The wrapping comes off and the box gets battered, but it stays shut, upright and full size."""
+    # Drawn with the side at the left, and turned around for the presents that show their right side.
+    if screen_x < 960: return group(damaged(1920 - screen_x, colors, stage), "scale(-1 1)")
+    b = Box(screen_x)
+    front, dark, light, ribbon, ribbon_dark, outline = colors
+    near, far, middle, half, h = b.NEAR, b.FAR, (b.NEAR + b.FAR) / 2, .1, b.HEIGHT
+    (L, T), (R, B) = b.at(b.left, h, near), b.at(b.right, 0, near)
+    BL, BR = b.at(b.left, h, far), b.at(b.right, h, far)
+    lid_middle = b.at(b.center, h, middle)
+    bare = stage == 5
+
+    # Corners and edges cave in one after the other.
+    left_corner, right_corner, notch, right_dent, left_dent, back = [(L, T)], [(R, T)], [], [], [], [BR]
+    if stage >= 1: right_corner = [(R - 26, T), (R - 18, T + 11), (R - 4, T + 10), (R, T + 24)]
+    if stage >= 2:
+        right_corner = [(R - 48, T), (R - 35, T + 19), (R - 11, T + 15), (R, T + 42)]
+        left_dent = [(L, B - 60), (L + 15, B - 84), (L, B - 106)]
+    if stage >= 3:
+        right_dent = [(R, B - 104), (R - 17, B - 80), (R, B - 56)]
+        back = [(BR[0], BR[1] + 9), (BR[0] - 28, BR[1]), (BR[0] - 46, BR[1] + 12), (BR[0] - 68, BR[1])]
+    if stage >= 4: left_corner = [(L, T + 34), (L + 13, T + 13), (L + 36, T + 16), (L + 46, T)]
+    if stage >= 5: notch = [(-34, T), (-14, T + 20), (14, T + 12), (26, T)]
+    face = left_corner + notch + right_corner + right_dent + [(R, B), (L, B)] + left_dent
+    lid = left_corner + notch + right_corner + back + [BL]
+    side = [left_corner[0], BL, b.at(b.left, 0, far), (L, B)] + left_dent
+
+    q = dict(stroke=WOOD if bare else outline, stroke_width=5, stroke_linejoin="round")
+    out = ellipse(0, B + 4, 165, 30, fill="#8fb8e2", opacity=.6) + polygon(side, fill=CARD_DARK if bare else dark, **q)
+
+    out += polygon(lid, fill=CARD_LIGHT if stage >= 4 else light)
+    seam = b.at(b.left, h, middle), b.at(b.right, h, middle)
+    if stage >= 4: out += line(f"M{n(seam[0][0] + 6)},{n(seam[0][1])} L{n(seam[1][0] - 22)},{n(seam[1][1])}", WOOD, 4)
+    else:
+        # The band ends under the tear.
+        near_band, far_band = b.at(b.left, h, middle - half * .7), b.at(b.left, h, middle + half * .7)
+        x = [0, 62, 44, 34][stage]
+        out += polygon([near_band, (x - 6, near_band[1]), (x - 6, far_band[1]), far_band], fill=ribbon)
+        out += polygon([b.at(b.center - half, h, near), b.at(b.center + half, h, near), b.at(b.center + half, h, far), b.at(b.center - half, h, far)], fill=ribbon)
+        out += tear(lid, (x, T), (x - 14, BR[1]), [(x + 2, T - 20), (x - 16, T - 34)], CARD_LIGHT, outline)
+    out += polygon(lid, fill="none", **q)
+
+    out += polygon(face, fill=CARD if bare else front)
+    if not bare:
+        out += dots(L, R, T + (30 if stage >= 4 else 0), B, light) + polygon([(-23, T), (23, T), (23, B), (-23, B)], fill=ribbon)
+        if stage < 4: out += tear(face, ([0, 62, 44, 34][stage], T), (R, T + [0, 58, 84, 122][stage]),
+                                  [[], [(R - 34, T + 60), (R - 42, T + 28)], [(R - 36, T + 92), (R - 50, T + 52), (R - 78, T + 44)], [(R - 40, T + 134), (R - 62, T + 84), (R - 90, T + 76)]][stage], CARD, outline)
+        else: out += tear(face, left_corner[0], (R, B - 42), [(R - 44, B - 34), (R - 66, B - 66), (R - 120, B - 58), (R - 146, B - 84), (L + 74, B - 72), (L + 48, B - 104), (L + 16, B - 104)], CARD, outline)
+        if stage in (2, 3): out += tear(face, (L + [0, 0, 62, 92][stage], B), (L, B - [0, 0, 74, 112][stage]), [[], [], [(L + 34, B - 66), (L + 40, B - 40)], [(L + 38, B - 100), (L + 46, B - 62), (L + 80, B - 52)]][stage], CARD, outline)
+
+    # Folds run in from every place that is pushed in.
+    if stage >= 2: out += crease(R - 30, T + 24, 118, WOOD, .8) + crease(L + 16, B - 84, 0, WOOD if stage >= 3 else outline, .8)
+    if stage >= 3: out += crease(R - 18, B - 80, 176, WOOD if stage >= 4 else outline, .8)
+    if stage >= 4: out += crease(L + 26, T + 20, 62, WOOD, .8)
+    if stage >= 5: out += crease(-6, T + 20, 80, WOOD, .8)
+    if stage == 3: out += hollow(-74, T + 66, -40, outline, .85)
+    if stage == 4: out += hollow(-34, T + 62, -38, WOOD) + hollow(52, T + 90, 28, WOOD, .8) + plaster(R - 40, T + 62, -24, .9)
+    if stage == 5:
+        out += hollow(-60, T + 84, -48, WOOD) + hollow(44, T + 66, 34, WOOD, .9) + hollow(6, B - 66, -12, WOOD, .85)
+        out += plaster(-70, B - 40, -22, .9) + plaster(R - 44, T + 104, 28, .8) + tape(62, B - 32, -8)
+    out += polygon(face, fill="none", **q)
+
+    bow_art = bow(ribbon, ribbon_dark, outline)
+    if stage < 4:
+        x, y, angle = [None, (-10, lid_middle[1] + 2, 8), (-8, lid_middle[1] + 6, 16), (-26, lid_middle[1] + 16, 27)][stage]
+        out += group(bow_art, f"translate({n(x)} {n(y)}) rotate({angle})")
+    out += snow_at_base(B)
+    if stage >= 4: out += group(bow_art, f"translate(-126 {n(B + 6)}) rotate(-26) scale(.6)")
+    for x, y, angle, size in [(118, 20, 40, 1), (-60, 22, 10, .9), (30, 24, 70, .8), (146, 8, 12, .8), (-20, 18, 30, .9)][:stage]:
+        out += group(path("M-12,-6 L-2,-11 L10,-7 L13,4 L2,11 L-10,7Z", fill=front, stroke=outline, stroke_width=3.5, stroke_linejoin="round"), f"translate({x} {n(B + y)}) rotate({angle}) scale({size})")
+    return out
 
 def leftovers(colors):
     front, dark, light, ribbon, _, outline = colors
@@ -252,7 +354,7 @@ def leftovers(colors):
 
 def presents():
     for screen_x, (color, colors) in zip([235, 700, 1220, 1690], GIFTS.items()):
-        for stage in range(BITE_STAGES): write(f"present-{color}-{stage}", gift(screen_x, colors, stage), 250, 280)
+        for stage in range(DAMAGE_STAGES): write(f"present-{color}-{stage}", damaged(screen_x, colors, stage) if stage else gift(screen_x, colors), 250, 280)
         write(f"present-{color}-eaten", leftovers(colors), 160, 60)
         write(f"scrap-{color}", path("M-12,-6 L-2,-11 L10,-7 L13,4 L2,11 L-10,7Z", fill=colors[0], stroke=colors[5], stroke_width=3.5, stroke_linejoin="round"), 16, 14)
 
