@@ -21,6 +21,8 @@ public partial class GameScreen : Screen
     // Long enough that a throw in progress when the last present goes doesn't restart the game.
     private const float RestartDelaySeconds = 0.7f;
 
+    private static readonly float[] SeatX = [0f, -44f, 44f];
+
     private readonly PlayerSlot[] _players = new PlayerSlot[3];
     private readonly List<Present> _presents = [];
     private Factory<Slime> _slimes = null!;
@@ -33,6 +35,7 @@ public partial class GameScreen : Screen
     private float _spawnTimer;
     private float _survivedSeconds;
     private float _gameOverSeconds;
+    private int _slimeCount;
 
     public Layer ShadowLayer { get; } = new("Shadows");
     public Layer WorldLayer { get; } = new("World");
@@ -100,6 +103,21 @@ public partial class GameScreen : Screen
             .MinBy(group => group.Key)?.ToList();
         return options?[Engine.Random.Next(options.Count)];
     }
+
+    /// <summary>A sort offset no other slime on screen has. All of them stay below <see cref="Present.SortOffset"/>.</summary>
+    public float NextSlimeSortOffset() => Present.SortOffset * (_slimeCount++ % 64) / 64f;
+
+    /// <summary>The first place at the slime's present that no other slime going for it has taken.</summary>
+    public float ChooseSeat(Slime slime)
+    {
+        var taken = _slimes.Instances.Where(other => other != slime && other.IsActive && other.Target == slime.Target).Select(other => other.SeatX);
+        float[] free = SeatX.Except(taken).ToArray();
+        return free.Length > 0 ? free[0] : SeatX[0];
+    }
+
+    /// <summary>Whether no other slime chewing the same present is drawn over this one.</summary>
+    public bool IsFrontAtPresent(Slime slime) => _slimes.Instances.All(other =>
+        other.State != SlimeState.Chewing || other.Target != slime.Target || other.SortOffset <= slime.SortOffset);
 
     public void SpawnPuff(Vector3 position, float size)
     {

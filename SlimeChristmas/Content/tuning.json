@@ -16,6 +16,8 @@
   },
   "slime": {
     "hits": 3,
+    // Size of the art and height of the hit center. hitRadius is separate and does not follow it.
+    "scale": 0.8,
     "hitRadius": 50,
     "wobbleSeconds": 1.4,
     "popSeconds": 0.6,

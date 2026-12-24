@@ -5,6 +5,7 @@ using FlatRedBall2.Collision;
 using SlimeChristmas.Art;
 using SlimeChristmas.Logic;
 using SlimeChristmas.Screens;
+using Color = Microsoft.Xna.Framework.Color;
 
 namespace SlimeChristmas.Entities;
 
@@ -19,11 +20,16 @@ public class Slime : Entity
     // The share of the defeat after which the flattened body bursts and only its clothes are left.
     private const float BurstProgress = 0.45f;
 
+    private static readonly Color ShadowColor = new(126, 151, 197);
+
     // World units per unit of the art, in which a slime is 200 wide.
-    private const float ArtScale = HalfWidth / 100f;
-    private const float ChewingScale = 0.58f;
+    private const float RestingArtScale = HalfWidth / 100f;
+    private const float ChewingArtScale = 0.58f;
     private const float ArtHeight = 150f;
     private const float ChewingArtHeight = 196f;
+
+    // World units above the bitten edge of the present.
+    private const float PawHeight = 12f;
 
     private readonly List<(Vector2 Offset, float Rotation, float Scale)> _stuckSnow = [];
     private readonly JellySpring _stretch = new(0.4f, stiffness: 420f, damping: 15f);
@@ -37,6 +43,7 @@ public class Slime : Entity
     private SvgDrawing _drawing = null!;
     private SvgDrawing _paws = null!;
     private Polygon _shadow = null!;
+    private float _sortOffset;
 
     private float _age;
     private float _secondsSinceHit = float.MaxValue;
@@ -54,6 +61,9 @@ public class Slime : Entity
     public SlimeState State { get; private set; }
     public Present? Target => _target;
 
+    /// <summary>Where along the present it sits, so that slimes sharing one are not in the same spot.</summary>
+    public float SeatX { get; private set; }
+
     /// <summary>How far through the current state, from 0 to 1.</summary>
     public float Progress => _stateDuration <= 0f ? 1f : MathF.Min(1f, _stateSeconds / _stateDuration);
 
@@ -63,7 +73,10 @@ public class Slime : Entity
     /// <summary>Still a threat, so it counts toward the number of slimes allowed at once.</summary>
     public bool IsActive => State is not (SlimeState.Leaving or SlimeState.Defeated);
 
-    public Vector3 Center => Feet + new Vector3(0f, BodyHeight / 2f, 0f);
+    /// <summary>Added to Z when sorting, so that slimes at the same depth are drawn one after the other.</summary>
+    public float SortOffset => _sortOffset;
+
+    public Vector3 Center => Feet + new Vector3(0f, BodyHeight * Tuning.Scale / 2f, 0f);
     public Vector3 PreviousCenter { get; private set; }
 
     private Vector3 Feet
@@ -80,10 +93,11 @@ public class Slime : Entity
         Y = World.GroundY;
         _hitsLeft = Tuning.Hits;
 
-        _shadow = ShapeHelper.Ellipse(0f, 0f, HalfWidth, 1f, GameScreen.ShadowColor);
+        _shadow = ShapeHelper.Ellipse(0f, 0f, HalfWidth, 1f, ShadowColor);
         Add(_shadow, Game.ShadowLayer);
         _drawing = new SvgDrawing(Game, Game.WorldLayer);
         _paws = new SvgDrawing(Game, Game.WorldLayer);
+        _sortOffset = Game.NextSlimeSortOffset();
         _art = new SlimeArt(SlimeArt.Colors[Engine.Random.Next(SlimeArt.Colors.Length)]);
         // A hat, a scarf, or now and then both.
         int clothes = Engine.Random.Next(5);
@@ -132,7 +146,7 @@ public class Slime : Entity
     /// <summary>Puts the slime on the ground, out of the snow and about to hop. For scripted scenes.</summary>
     public void PlaceOnGround(float x, float z, Present? target)
     {
-        _target = target;
+        SetTarget(target);
         _stretch.Reset(1f);
         Feet = new Vector3(x, World.GroundY, z);
         PreviousCenter = Center;
@@ -211,16 +225,22 @@ public class Slime : Entity
         }
     }
 
+    private void SetTarget(Present? target)
+    {
+        _target = target;
+        SeatX = target == null ? 0f : Game.ChooseSeat(this);
+    }
+
     private void StartHop()
     {
-        if (_target is null or { IsEaten: true }) _target = Game.ChoosePresent();
+        if (_target is null or { IsEaten: true }) SetTarget(Game.ChoosePresent());
 
         _moveFrom = Feet;
         _moveTo = Feet;
         // With every present gone, hop in place to gloat.
         if (_target != null)
         {
-            var goal = new Vector3(_target.X, World.GroundY, World.PresentZ);
+            var goal = new Vector3(_target.X + SeatX, World.GroundY, World.PresentZ);
             var toGoal = goal - Feet;
             float distance = toGoal.Length();
             // Stretch the last hop a little rather than finish with a tiny one.
@@ -233,9 +253,10 @@ public class Slime : Entity
 
     private void AddStuckSnow(Vector3 impact)
     {
-        float x = Math.Clamp(impact.X - X, -HalfWidth * 0.65f, HalfWidth * 0.65f);
-        float y = Math.Clamp(impact.Y - Y, BodyHeight * 0.15f, BodyHeight * 0.75f);
-        _stuckSnow.Add((new Vector2(x, -y) / ArtScale, Engine.Random.Between(0f, 360f), Engine.Random.Between(0.95f, 1.2f)));
+        var onBody = new Vector2(impact.X - X, Y - impact.Y) / (RestingArtScale * Tuning.Scale);
+        onBody.X = Math.Clamp(onBody.X, -65f, 65f);
+        onBody.Y = Math.Clamp(onBody.Y, ArtHeight * -0.68f, ArtHeight * -0.14f);
+        _stuckSnow.Add((onBody, Engine.Random.Between(0f, 360f), Engine.Random.Between(0.95f, 1.2f)));
     }
 
     private void UpdateVisuals(float seconds)
@@ -259,23 +280,34 @@ public class Slime : Entity
         float tall = Math.Clamp(_stretch.Value, 0.1f, 1.5f);
         var stretch = new Vector2(1f / MathF.Sqrt(MathF.Max(tall, 0.35f)), tall);
         bool isChewing = State == SlimeState.Chewing;
-        float scale = isChewing ? ChewingScale : ArtScale;
+        float scale = Tuning.Scale * (isChewing ? ChewingArtScale : RestingArtScale);
 
-        _drawing.Begin(new Vector3(X, World.GroundY, Z), scale);
+        _drawing.Begin(new Vector3(X, World.GroundY, Z), scale, sortOffset: _sortOffset);
         if (State == SlimeState.Burrowed) DrawBurrowed();
         else if (_hasBurst) DrawClothesFlyingOff();
         else DrawBody(face, stretch, -height / scale);
         DrawMound();
+
+        // Hands on the edge of the present. Only the front slime at a present reaches in front of it; the
+        // hands of one behind belong behind the front slime's body.
+        bool isFront = isChewing && Game.IsFrontAtPresent(this);
+        if (isChewing && !isFront) DrawPaws(_drawing, face, -(height + PawHeight) / scale);
         _drawing.End();
 
-        _paws.IsVisible = isChewing;
-        if (isChewing) DrawPaws(face);
+        _paws.IsVisible = isFront;
+        if (isFront)
+        {
+            _paws.Begin(new Vector3(X, Y + PawHeight, Z), scale, sortOffset: Present.SortOffset * 2f);
+            DrawPaws(_paws, face, 0f);
+            _paws.End();
+        }
 
-        float shadowWidth = HalfWidth * stretch.X * (1f - 0.35f * MathF.Min(1f, height / 200f));
-        if (State == SlimeState.Burrowed) shadowWidth = HalfWidth * (0.4f + Progress);
-        if (_hasBurst) shadowWidth = HalfWidth * (1.05f - Progress);
+        float halfWidth = HalfWidth * Tuning.Scale;
+        float shadowWidth = halfWidth * 1.15f * stretch.X * (1f - 0.35f * MathF.Min(1f, height / 200f));
+        if (State == SlimeState.Burrowed) shadowWidth = halfWidth * (0.4f + Progress);
+        if (_hasBurst) shadowWidth = halfWidth * (1.05f - Progress);
         _shadow.Y = World.GroundY - Y;
-        _shadow.SetPoints(ShapeHelper.EllipsePoints(shadowWidth, shadowWidth * ShapeHelper.GroundFlattening(Z)));
+        _shadow.SetPoints(ShapeHelper.EllipsePoints(shadowWidth, shadowWidth * MathF.Max(0.2f, ShapeHelper.GroundFlattening(Z))));
     }
 
     /// <param name="feet">Y of the feet in art units, where the ground is 0 and up is negative.</param>
@@ -310,7 +342,9 @@ public class Slime : Entity
 
         // The face follows the body but keeps its proportions.
         float faceScale = MathF.Min(1f, stretch.Y * 1.25f);
-        Draw(_art.GetFace(face), 0f, isChewing ? 0f : -82f * stretch.Y, 0f, faceScale, faceScale);
+        // While it rests it looks to one side and then the other.
+        float glance = State == SlimeState.Resting ? 11f * MathF.Sin(Progress * MathF.Tau) : 0f;
+        Draw(_art.GetFace(face), glance, isChewing ? 0f : -82f * stretch.Y, 0f, faceScale, faceScale);
         if (_scarf != null) Draw(_scarf, 0f, 4f, 0f, stretch.X, stretch.X);
         if (_hat != null)
         {
@@ -362,13 +396,10 @@ public class Slime : Entity
         if (_scarf != null) _drawing.Draw(_scarf, -20f * along, -up * 0.6f, -180f * along, 0.9f);
     }
 
-    /// <summary>Hands on the edge of the present, in front of it while the slime is behind it.</summary>
-    private void DrawPaws(SlimeFace face)
+    private void DrawPaws(SvgDrawing drawing, SlimeFace face, float y)
     {
-        float pull = face == SlimeFace.MouthOpen ? -5f : 3f;
-        _paws.Begin(new Vector3(X, Y + 12f, Z), ChewingScale, sortOffset: Present.SortOffset * 2f);
-        _paws.Draw(_art.Arm, -58f, pull, -8f);
-        _paws.Draw(_art.Arm, 58f, pull, 8f);
-        _paws.End();
+        y += face == SlimeFace.MouthOpen ? -5f : 3f;
+        drawing.Draw(_art.Arm, -58f, y, -8f);
+        drawing.Draw(_art.Arm, 58f, y, 8f);
     }
 }

@@ -36,6 +36,7 @@ public class ThrowTuning
 public class SlimeTuning
 {
     public required int Hits { get; init; }
+    public required float Scale { get; init; }
     public required float HitRadius { get; init; }
     public required float WobbleSeconds { get; init; }
     public required float PopSeconds { get; init; }

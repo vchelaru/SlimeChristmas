@@ -8,9 +8,9 @@ using Color = Microsoft.Xna.Framework.Color;
 namespace SlimeChristmas.Entities;
 
 /// <summary>
-/// A player's predicted throw: the drawn arc, rings along it from the pointer on, and on the snow a dot
-/// under each ring and a target where it lands. Every piece has its own depth, so slimes and presents
-/// hide what passes behind them.
+/// A player's predicted throw: the drawn arc, rings along it from the pointer on, and a target on the snow
+/// where it lands. Every piece has its own depth, so slimes and presents hide what passes behind them, and
+/// all of it is see-through, so players' arcs blend where they cross.
 /// </summary>
 public class ReticleArc : Entity
 {
@@ -29,16 +29,15 @@ public class ReticleArc : Entity
     // They also bunch up on screen there, so a ring takes at most this share of the gap to the one before it.
     private static readonly float[] MaxShareOfGap = [0f, 0.65f, 0.58f, 0.5f, 0.42f];
 
-    private static readonly Color HaloColor = new(20, 25, 50);
+    private const int Alpha = 165;
+    private const int LandingAlpha = 100;
+    private const float LineThickness = 3f;
 
     private readonly Circle[] _rings = new Circle[Count];
-    private readonly Circle[] _halos = new Circle[Count];
-    private readonly Polygon[] _groundDots = new Polygon[Count - 1];
     private readonly Line[] _segments = new Line[SegmentCount];
     private Circle _dot = null!;
-    private Polygon _landing = null!;
-    private Polygon _landingGap = null!;
-    private Polygon _landingCenter = null!;
+    private Line _landing = null!;
+    private Line _landingCenter = null!;
 
     public GameScreen Game { get; set; } = null!;
     public Color Color { get; set; }
@@ -46,27 +45,23 @@ public class ReticleArc : Entity
     public override void CustomInitialize()
     {
         Layer = Game.WorldLayer;
+        var color = new Color(Color, Alpha);
         for (int i = 0; i < SegmentCount; i++)
         {
-            _segments[i] = new Line { Color = Color, LineThickness = 3f, IsVisible = true };
+            _segments[i] = new Line { Color = color, LineThickness = LineThickness, IsVisible = true };
             Add(_segments[i]);
         }
         for (int i = 0; i < Count; i++)
         {
-            // The dark ring behind keeps the colored one readable on snow and on slimes.
-            _halos[i] = new Circle { Color = HaloColor, IsVisible = true };
-            _rings[i] = new Circle { Color = Color, IsVisible = true };
-            Add(_halos[i]);
+            _rings[i] = new Circle { Color = color, IsVisible = true };
             Add(_rings[i]);
         }
-        _dot = ShapeHelper.Circle(0f, 0f, 3f, Color);
+        _dot = ShapeHelper.Circle(0f, 0f, 3f, color);
         Add(_dot);
 
         // On the snow, under everything that stands on it.
-        for (int i = 0; i < _groundDots.Length; i++) _groundDots[i] = AddToGround(Color.Lerp(GameScreen.ShadowColor, HaloColor, 0.45f));
-        _landing = AddToGround(Color);
-        _landingGap = AddToGround(Color.White);
-        _landingCenter = AddToGround(Color);
+        _landing = AddToGround(new Color(Color, LandingAlpha));
+        _landingCenter = AddToGround(color);
     }
 
     public void Show(Trajectory trajectory)
@@ -84,20 +79,14 @@ public class ReticleArc : Entity
             if (i > 0) screenRadius = MathF.Min(screenRadius, MaxShareOfGap[i] * Vector2.Distance(onScreen, previousOnScreen));
             previousOnScreen = onScreen;
             _rings[i].Radius = screenRadius / scale;
-            _halos[i].Radius = (screenRadius + 1.5f) / scale;
             // Line thickness is in pixels already.
-            float thickness = i == 0 ? 3f : 2f;
-            Place(_halos[i], points[i], z: 0.01f);
+            _rings[i].OutlineThickness = i == 0 ? 5f : 4f;
             Place(_rings[i], points[i], z: 0.02f);
-            _halos[i].OutlineThickness = thickness + 3f;
-            _rings[i].OutlineThickness = thickness;
-            if (i < _groundDots.Length) PlaceOnGround(_groundDots[i], points[i], 9f, 0f);
         }
         Place(_dot, points[0], z: 0.02f);
 
         var landing = points[Count - 1];
         PlaceOnGround(_landing, landing, LandingRadius, 0.01f);
-        PlaceOnGround(_landingGap, landing, LandingRadius * 0.72f, 0.02f);
         PlaceOnGround(_landingCenter, landing, LandingRadius * 0.36f, 0.03f);
     }
 
@@ -113,10 +102,14 @@ public class ReticleArc : Entity
             var fromAtZ = AtDepth(from, z);
             var toAtZ = AtDepth(to, z);
             var segment = _segments[i];
-            segment.X = fromAtZ.X;
-            segment.Y = fromAtZ.Y;
+            // Its rounded ends reach past its points. Pull them in, or the overlaps show as a string of beads.
+            var along = toAtZ - fromAtZ;
+            float length = along.Length();
+            var inset = length > 0f ? along * MathF.Min(0.45f, LineThickness * 0.33f / ScaleAt(z) / length) : Vector2.Zero;
+            segment.X = fromAtZ.X + inset.X;
+            segment.Y = fromAtZ.Y + inset.Y;
             segment.Z = z;
-            segment.EndPoint = toAtZ - fromAtZ;
+            segment.EndPoint = along - 2f * inset;
             from = to;
         }
     }
@@ -126,23 +119,26 @@ public class ReticleArc : Entity
     private static Vector2 AtDepth(Vector3 point, float z) =>
         new Vector2(point.X, point.Y) * (ScaleAt(point.Z) / ScaleAt(z));
 
-    private Polygon AddToGround(Color color)
+    private Line AddToGround(Color color)
     {
-        var ellipse = ShapeHelper.Ellipse(0f, World.GroundY, 1f, 1f, color);
-        Add(ellipse, Game.ShadowLayer);
-        return ellipse;
+        var disc = new Line { Y = World.GroundY, Color = color, IsVisible = true };
+        Add(disc, Game.ShadowLayer);
+        return disc;
     }
 
-    /// <summary>Lays a flat circle on the snow below <paramref name="position"/>.</summary>
-    private static void PlaceOnGround(Polygon ellipse, Vector3 position, float radius, float z)
+    /// <summary>Lays a flat disc on the snow below <paramref name="position"/>.</summary>
+    /// <remarks>A thick line with round ends: a see-through polygon blends unevenly where its triangles meet.</remarks>
+    private static void PlaceOnGround(Line disc, Vector3 position, float radius, float z)
     {
         // True flattening makes a far one a sliver, so keep it tall enough to see.
         float flattening = MathF.Max(ShapeHelper.GroundFlattening(position.Z), 0.28f);
-        float shown = MathF.Max(radius, radius / LandingRadius * 24f / ScaleAt(position.Z));
-        ellipse.X = position.X;
-        ellipse.Y = World.GroundY;
-        ellipse.Z = position.Z + z;
-        ellipse.SetPoints(ShapeHelper.EllipsePoints(shown, shown * flattening));
+        float scale = ScaleAt(position.Z);
+        float shown = MathF.Max(radius, radius / LandingRadius * 24f / scale);
+        float halfLength = shown * (1f - flattening);
+        disc.LineThickness = 2f * shown * flattening * scale;
+        disc.X = position.X - halfLength;
+        disc.EndPoint = new Vector2(2f * halfLength, 0f);
+        disc.Z = position.Z + z;
     }
 
     private static void Place(Circle circle, Vector3 position, float z)

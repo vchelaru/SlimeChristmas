@@ -1,4 +1,5 @@
 using SlimeChristmas.Entities;
+using SlimeChristmas.Logic;
 
 namespace SlimeChristmas.Screens;
 
@@ -87,6 +88,21 @@ public partial class GameScreen
                 break;
             case 18:
                 Engine.Performance.IsEnabled = true;
+                break;
+            case 19:
+                _hud.ShowSceneLabel("TWO SLIMES AT ONE PRESENT");
+                PlaceSlime(World.PresentX[1] - 60f, World.PresentZ - 200f, _presents[1]);
+                PlaceSlime(World.PresentX[1] + 60f, World.PresentZ - 200f, _presents[1]);
+                break;
+            case 20:
+                _hud.ShowSceneLabel("DEPTH ORDER");
+                PlaceSlime(-600f, -500f);
+                PlaceSlime(-440f, -160f);
+                PlaceSlime(World.PresentX[1] - 60f, World.PresentZ - 200f, _presents[1]);
+                PlaceSlime(World.PresentX[1] + 60f, World.PresentZ - 200f, _presents[1]);
+                PlaceSlime(150f, 150f, _presents[2]);
+                PlaceSlime(440f, -350f);
+                PlaceSlime(610f, -1000f);
                 break;
             case 17:
                 _hud.ShowSceneLabel("16 SLIMES");

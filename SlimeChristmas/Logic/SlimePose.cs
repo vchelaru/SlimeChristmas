@@ -14,7 +14,7 @@ public static class SlimePose
     public const float BlinkSeconds = 0.12f;
 
     /// <summary>Share of the rest between hops after which the slime crouches for the next one.</summary>
-    public const float CrouchStart = 0.6f;
+    public const float CrouchStart = 0.75f;
 
     private static readonly SlimeFace[] ChewCycle = [SlimeFace.MouthHalf, SlimeFace.MouthShut, SlimeFace.MouthHalf, SlimeFace.MouthOpen];
 
@@ -38,7 +38,7 @@ public static class SlimePose
     {
         SlimeState.Burrowed => 0.4f,
         SlimeState.Popping => progress < 0.6f ? 1.25f : 1.1f,
-        SlimeState.Resting => progress < CrouchStart ? 1f : 0.76f,
+        SlimeState.Resting => progress < CrouchStart ? 1f + 0.05f * MathF.Sin(progress * 4f * MathF.PI) : 0.76f,
         // Long at both ends of the hop, where it moves fastest.
         SlimeState.Hopping => 1f + 0.2f * MathF.Abs(MathF.Cos(progress * MathF.PI)),
         SlimeState.KnockedBack => 0.85f,
