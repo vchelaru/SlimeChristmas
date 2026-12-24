@@ -140,7 +140,7 @@ def slimes():
     write("scarf-blue", scarf("#4a9df0", "#2b78cc", "#1b4c8c"), 110, 50)
     write("splat", SPLAT, 36, 32)
     write("mound", MOUND, 134, 46)
-    write("snow-clump", circle(0, 0, 11, fill="#fff", stroke="#8fb8de", stroke_width=4), 14, 14)
+    write("snow-clump", circle(0, 0, 12, fill="#fff", stroke="#a9cbe9", stroke_width=2.5), 14, 14)
     p = PALETTE["pink"]
     write("slime-hero", big_body(p) + dict(chomps(p))["chomp0"] + group(hat(), "translate(-4 -190) rotate(-7) scale(.95)"), 130, 300)
 
@@ -199,6 +199,7 @@ def gift(screen_x, colors, stage):
 
     out = ellipse(0, base + 4, 165, 30, fill="#8fb8e2", opacity=.6)
     if stage:
+        out += polygon([b.at(b.left, 0, near), b.at(b.left, 0, far), b.at(b.right, 0, far), b.at(b.right, 0, near)], fill=lerp(dark, "#301030", .6))
         far_side = b.left if b.side == b.right else b.right
         out += polygon(face(b.left, b.right, far, 12), fill=lerp(dark, "#301030", .35), **q)
         out += polygon([b.at(far_side, 0, near), b.at(far_side, 0, far), b.at(far_side, h, far), b.at(far_side, h, near)], fill=lerp(dark, "#301030", .5))
@@ -241,6 +242,8 @@ def presents():
 RETICLES = dict(star=("#f2304c", "#8d0f28"), bell=("#12a150", "#07562a"), flake=("#2272f0", "#0c3a94"))
 BELL = "M0,-42 C25,-42 32,-22 32,-3 C32,14 36,20 44,29 L-44,29 C-36,20 -32,14 -32,-3 C-32,-22 -25,-42 0,-42Z"
 
+FLAT = .25   # how flat a circle on the snow looks; the game scales these evenly, which is cheaper
+
 def flake(r):
     d = ""
     for i in range(6):
@@ -251,16 +254,24 @@ def flake(r):
 
 def reticle(kind):
     color, dark = RETICLES[kind]
+    # See-through, so that players' reticles blend where they cross.
+    halo, tint = dict(stroke="#fff", stroke_opacity=.55), dict(fill=color, fill_opacity=.72, stroke=dark, stroke_opacity=.75)
     if kind == "flake":
-        return "".join(line(flake(44), c, w) for c, w in [("#ffffff", 27), (dark, 17), (color, 9)]) + circle(0, 0, 6, fill="#fff")
+        return "".join(line(flake(44), c, w, stroke_opacity=o) for c, w, o in [("#ffffff", 27, .55), (dark, 17, .6), (color, 9, .8)]) + circle(0, 0, 6, fill="#fff")
     d, y, out = (star(46, .52), 0, "") if kind == "star" else (BELL, -8, "")
-    if kind == "bell": out = circle(0, 36, 10, fill=color, stroke="#fff", stroke_width=16) + circle(0, 36, 10, fill=color, stroke=dark, stroke_width=6)
-    out += path(d, fill="none", stroke="#fff", stroke_width=22, stroke_linejoin="round") + path(d, fill=color, stroke=dark, stroke_width=10, stroke_linejoin="round")
+    if kind == "bell": out = circle(0, 36, 10, fill="none", stroke_width=16, **halo) + circle(0, 36, 10, stroke_width=6, **tint)
+    out += path(d, fill="none", stroke_width=22, stroke_linejoin="round", **halo) + path(d, stroke_width=10, stroke_linejoin="round", **tint)
     if kind == "bell": out += line("M-31,17 L31,17", "#fff", 6)
     return out + circle(0, y, 10, fill="#fff") + circle(0, y, 4.5, fill=dark)
 
 def throwing():
-    for kind in RETICLES: write(f"reticle-{kind}", reticle(kind), 62, 62)
+    for kind, (color, _) in RETICLES.items():
+        write(f"reticle-{kind}", reticle(kind), 62, 62)
+        write(f"landing-{kind}", ellipse(0, 0, 100, 100 * FLAT, fill="#fff", fill_opacity=.4, stroke="#fff", stroke_width=18, stroke_opacity=.6)
+              + ellipse(0, 0, 100, 100 * FLAT, fill="none", stroke=color, stroke_width=9, stroke_opacity=.8), 112, 38)
+    write("shadow", ellipse(0, 0, 100, 100 * FLAT, fill="#4f7fbd", opacity=.55), 100, 26)
+    for i in range(4):
+        write(f"track-{i}", ellipse(0, 0, 100, 100 * FLAT, fill="#a5c8e8", opacity=.75 - i * .18) + ellipse(0, 6, 80, 80 * FLAT * .8, fill="#d6e9f8", opacity=.9 - i * .2), 100, 26)
     write("snowball", circle(0, 0, 24, fill="#fff", stroke="#4a86c4", stroke_width=5) + path("M20,-10 C26,10 8,26 -14,18 C6,16 16,6 20,-10Z", fill="#bcdaf3") + circle(-8, -9, 4, fill="#dcecf9"), 27, 27)
     write("snowball-trail", path("M0,-21 C-40,-17 -74,-7 -100,0 C-74,7 -40,17 0,21Z", fill="#8cc6f2", opacity=.9), 104, 24)
 

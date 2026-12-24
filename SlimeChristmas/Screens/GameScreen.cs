@@ -13,8 +13,6 @@ namespace SlimeChristmas.Screens;
 
 public partial class GameScreen : Screen
 {
-    public static readonly Color ShadowColor = new(168, 188, 218);
-
     private const string TuningFile = "tuning.json";
     private const string BestTimesKey = "best-times.json";
 
@@ -28,6 +26,8 @@ public partial class GameScreen : Screen
     private Factory<Slime> _slimes = null!;
     private Factory<Snowball> _snowballs = null!;
     private Factory<Puff> _puffs = null!;
+    private Factory<Track> _tracks = null!;
+    private Snowfall _snowfall = null!;
     private Hud _hud = null!;
 
     private bool _isSpawning = true;
@@ -37,6 +37,7 @@ public partial class GameScreen : Screen
     private float _gameOverSeconds;
     private int _slimeCount;
 
+    public Layer TrackLayer { get; } = new("Tracks");
     public Layer ShadowLayer { get; } = new("Shadows");
     public Layer WorldLayer { get; } = new("World");
 
@@ -53,15 +54,17 @@ public partial class GameScreen : Screen
         WatchContentDirectory("Content", path => { if (path == TuningFile) ReloadTuning(); });
         _spawnTimer = Tuning.Ramp.FirstSpawnSeconds;
 
-        // Scenery stays off the layers, which puts it behind all of them.
-        Scenery.AddTo(this);
+        _snowfall = Scenery.AddBackground(this);
+        Layers.Add(TrackLayer);
         Layers.Add(ShadowLayer);
         Layers.Add(WorldLayer);
+        Scenery.AddForeground(this);
         _hud = new Hud(this);
 
         _slimes = new Factory<Slime>(this);
         _snowballs = new Factory<Snowball>(this);
         _puffs = new Factory<Puff>(this);
+        _tracks = new Factory<Track>(this);
         CreatePresents();
         CreatePlayers();
         RegisterScenes();
@@ -71,6 +74,7 @@ public partial class GameScreen : Screen
     {
         float seconds = time.DeltaSeconds;
 
+        _snowfall.Update(seconds);
         ResolveSnowballs();
         UpdatePlayers(seconds);
         foreach (var present in _presents)
@@ -119,9 +123,19 @@ public partial class GameScreen : Screen
     public bool IsFrontAtPresent(Slime slime) => _slimes.Instances.All(other =>
         other.State != SlimeState.Chewing || other.Target != slime.Target || other.SortOffset <= slime.SortOffset);
 
-    public void SpawnPuff(Vector3 position, float size)
+    /// <summary>Marks the snow where a slime landed.</summary>
+    public void LeaveTrack(Vector3 position, float halfWidth) => _tracks.Create(track =>
     {
-        var puff = _puffs.Create(p => { p.Game = this; p.Size = size; });
+        track.Game = this;
+        track.X = position.X;
+        track.Z = position.Z;
+        track.HalfWidth = halfWidth;
+    });
+
+    /// <param name="art">What flies around. Snow when not given.</param>
+    public void SpawnPuff(Vector3 position, float size, string art = "snow-clump")
+    {
+        var puff = _puffs.Create(p => { p.Game = this; p.Size = size; p.Art = art; });
         puff.X = position.X;
         puff.Y = position.Y;
         // In front of whatever it hit.
@@ -150,20 +164,13 @@ public partial class GameScreen : Screen
     private void CreatePresents()
     {
         var presents = new Factory<Present>(this);
-        (Color Box, Color Ribbon)[] colors =
-        [
-            (new Color(208, 52, 60), new Color(255, 214, 92)),
-            (new Color(58, 116, 214), Color.White),
-            (new Color(236, 168, 40), new Color(196, 44, 60)),
-            (new Color(142, 74, 190), new Color(150, 232, 170)),
-        ];
         for (int i = 0; i < World.PresentX.Length; i++)
         {
             _presents.Add(presents.Create(present =>
             {
                 present.Game = this;
                 present.X = World.PresentX[i];
-                (present.Color, present.RibbonColor) = colors[i];
+                present.Color = World.PresentColors[i];
             }));
         }
     }
@@ -171,18 +178,18 @@ public partial class GameScreen : Screen
     private void CreatePlayers()
     {
         var reticles = new Factory<ReticleArc>(this);
-        (Color Color, float Seat, IAimInput? Input)[] seats =
+        (Color Color, string Shape, float Seat, IAimInput? Input)[] seats =
         [
-            (new Color(235, 40, 50), -1f, new MouseAimInput(Engine.Input.Cursor, Camera)),
-            (new Color(40, 170, 70), 0f, null),
-            (new Color(40, 100, 240), 1f, null),
+            (new Color(242, 48, 76), "star", -1f, new MouseAimInput(Engine.Input.Cursor, Camera)),
+            (new Color(18, 161, 80), "bell", 0f, null),
+            (new Color(34, 114, 240), "flake", 1f, null),
         ];
         for (int i = 0; i < seats.Length; i++)
         {
-            var (color, seat, input) = seats[i];
+            var (color, shape, seat, input) = seats[i];
             _players[i] = new PlayerSlot(color, seat, input)
             {
-                Reticles = reticles.Create(arc => { arc.Game = this; arc.Color = color; }),
+                Reticles = reticles.Create(arc => { arc.Game = this; arc.Color = color; arc.Shape = shape; }),
             };
         }
     }
@@ -192,8 +199,11 @@ public partial class GameScreen : Screen
         bool isAlone = _players.Count(player => player.IsConnected) == 1;
         foreach (var player in _players)
         {
-            player.Reticles.IsVisible = player.IsConnected;
-            if (!player.IsConnected) continue;
+            if (!player.IsConnected)
+            {
+                player.Reticles.Hide();
+                continue;
+            }
 
             var trajectory = player.GetTrajectory(isAlone, Tuning.Throw, Camera);
             player.Reticles.Show(trajectory);

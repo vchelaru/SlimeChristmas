@@ -1,8 +1,11 @@
+using System.Numerics;
 using FlatRedBall2;
 using FlatRedBall2.Rendering;
+using Gum.DataTypes;
 using Gum.GueDeriving;
 using Gum.Wireframe;
 using RenderingLibrary.Graphics;
+using SlimeChristmas.Art;
 using SlimeChristmas.Logic;
 using Color = Microsoft.Xna.Framework.Color;
 using Layer = FlatRedBall2.Rendering.Layer;
@@ -11,9 +14,18 @@ namespace SlimeChristmas.Screens;
 
 public class Hud
 {
+    // Gum looks for it inside Content.
+    private const string FontFile = "Fonts/Baloo2-Bold.ttf";
+    private static readonly Color TextColor = new(179, 51, 107);
+    private static readonly Color EdgeColor = new(255, 143, 184);
+
+    private readonly RectangleRuntime _timePill;
     private readonly TextRuntime _time;
     private readonly TextRuntime _sceneLabel;
+    private readonly RectangleRuntime _scenePill;
     private readonly RectangleRuntime _panel;
+    private readonly SvgDrawing _hero;
+    private readonly TextRuntime _title;
     private readonly TextRuntime _gameOver;
 
     public Hud(Screen screen)
@@ -21,29 +33,50 @@ public class Hud
         var layer = new Layer("HUD");
         screen.Layers.Add(layer);
 
-        _time = new TextRuntime { FontSize = 48, Color = Color.White, Text = "0:00.0" };
-        _time.Anchor(Anchor.Top);
-        _time.Y = 14f;
-        screen.Add(_time, layer);
+        // A fixed width, so that it doesn't twitch while the digits change.
+        _timePill = CreatePill(176f, 54f, 27f);
+        _timePill.Anchor(Anchor.Top);
+        _timePill.Y = 14f;
+        _time = AddCenteredText(_timePill, 36);
+        _time.Text = "0:00.0";
+        screen.Add(_timePill, layer);
 
-        _panel = new RectangleRuntime
-        {
-            Width = 560f, Height = 500f, CornerRadius = 24f,
-            IsFilled = true, FillColor = new Color(24, 30, 62, 225), StrokeColor = Color.White,
-            Visible = false,
-        };
+        _panel = CreatePill(600f, 540f, 40f);
         _panel.Anchor(Anchor.Center);
+        _panel.Visible = false;
+        _title = AddCenteredText(_panel, 42);
+        _title.Text = "The slimes ate Christmas!";
+        _title.Y = -56f;
+        _gameOver = AddCenteredText(_panel, 24);
+        _gameOver.LineHeightMultiplier = 0.72f;
+        _gameOver.Y = 106f;
         screen.Add(_panel, layer);
 
-        _gameOver = new TextRuntime
-        {
-            FontSize = 34, Color = Color.White, HorizontalAlignment = HorizontalAlignment.Center, Visible = false,
-        };
-        _gameOver.Anchor(Anchor.Center);
-        screen.Add(_gameOver, layer);
+        _hero = new SvgDrawing(screen, layer);
 
-        _sceneLabel = new TextRuntime { FontSize = 26, Color = Color.Yellow, Visible = false, X = 14f, Y = 12f };
-        screen.Add(_sceneLabel, layer);
+        _scenePill = CreatePill(36f, 44f, 22f);
+        _scenePill.WidthUnits = DimensionUnitType.RelativeToChildren;
+        _scenePill.X = _scenePill.Y = 14f;
+        _scenePill.Visible = false;
+        _sceneLabel = AddCenteredText(_scenePill, 22);
+        screen.Add(_scenePill, layer);
+    }
+
+    private static RectangleRuntime CreatePill(float width, float height, float cornerRadius) => new()
+    {
+        Width = width, Height = height, CornerRadius = cornerRadius,
+        IsFilled = true, FillColor = Color.White, StrokeColor = EdgeColor, StrokeWidth = 3f,
+    };
+
+    private static TextRuntime AddCenteredText(RectangleRuntime pill, int fontSize)
+    {
+        var text = new TextRuntime
+        {
+            Font = FontFile, FontSize = fontSize, Color = TextColor, HorizontalAlignment = HorizontalAlignment.Center,
+        };
+        text.Anchor(Anchor.Center);
+        pill.Children.Add(text);
+        return text;
     }
 
     public void ShowTime(float seconds)
@@ -58,7 +91,6 @@ public class Hud
     {
         var lines = new List<string>
         {
-            "The slimes ate Christmas!",
             $"You lasted {BestTimes.Format(seconds)}",
             "",
             "Best times",
@@ -69,12 +101,16 @@ public class Hud
         lines.Add("");
         lines.Add("Throw to play again");
         _gameOver.Text = string.Join("\n", lines);
-        _panel.Visible = _gameOver.Visible = true;
+        _panel.Visible = true;
+        _timePill.Visible = false;
+        _hero.Begin(new Vector3(0f, 122f, 0f), 0.72f);
+        _hero.Draw(ArtLibrary.Get("slime-hero"));
+        _hero.End();
     }
 
     public void ShowSceneLabel(string text)
     {
         _sceneLabel.Text = text;
-        _sceneLabel.Visible = true;
+        _scenePill.Visible = true;
     }
 }

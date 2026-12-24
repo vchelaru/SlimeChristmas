@@ -1,4 +1,6 @@
+using System.Numerics;
 using SlimeChristmas.Entities;
+using SlimeChristmas.Input;
 using SlimeChristmas.Logic;
 
 namespace SlimeChristmas.Screens;
@@ -104,6 +106,19 @@ public partial class GameScreen
                 PlaceSlime(440f, -350f);
                 PlaceSlime(610f, -1000f);
                 break;
+            case 21:
+                _hud.ShowSceneLabel("THREE PLAYERS");
+                Connect(1, new Vector2(0.52f, 0.4f));
+                Connect(2, new Vector2(0.62f, 0.5f));
+                PlaceSlime(-60f, -500f);
+                PlaceSlime(330f, -250f);
+                break;
+            case 22:
+                _hud.ShowSceneLabel("DEFEATED");
+                PlaceSlime(0f, 0f);
+                var slime = _slimes.Instances[0];
+                for (int i = 0; i < Tuning.Slime.Hits; i++) slime.TakeHit(slime.Center + new Vector3(25f * i - 25f, 0f, 0f));
+                break;
             case 17:
                 _hud.ShowSceneLabel("16 SLIMES");
                 for (int i = 0; i < 16; i++) PlaceSlime(-700f + 93f * i, -1300f + 400f * (i % 4));
@@ -114,6 +129,16 @@ public partial class GameScreen
                 foreach (var present in _presents) PlaceSlime(present.X, World.PresentZ - 200f, present);
                 break;
         }
+    }
+
+    /// <summary>Gives a seat a pointer that stays at one place.</summary>
+    private void Connect(int seat, Vector2 screenPosition) => _players[seat] =
+        new PlayerSlot(_players[seat].Color, seat - 1f, new FixedAimInput(screenPosition)) { Reticles = _players[seat].Reticles };
+
+    private record FixedAimInput(Vector2 ScreenPosition) : IAimInput
+    {
+        public bool WasFirePressed => false;
+        public bool IsConnected => true;
     }
 
     private void PlaceSlime(float x, float z, Present? target = null)

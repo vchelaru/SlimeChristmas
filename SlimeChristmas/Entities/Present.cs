@@ -1,76 +1,72 @@
+using System.Numerics;
 using FlatRedBall2;
-using FlatRedBall2.Collision;
+using SlimeChristmas.Art;
 using SlimeChristmas.Screens;
-using Color = Microsoft.Xna.Framework.Color;
 
 namespace SlimeChristmas.Entities;
 
 public class Present : Entity
 {
-    public const float Width = 104f;
     public const float Height = 78f;
 
-    /// <summary>Keeps a present in front of the slime that chews it at the same depth.</summary>
+    /// <summary>Keeps a present in front of the slimes that chew it at the same depth.</summary>
     public const float SortOffset = 0.1f;
 
-    private AARect _box = null!;
-    private AARect _lid = null!;
-    private AARect _ribbon = null!;
-    private Circle _bowLeft = null!;
-    private Circle _bowRight = null!;
+    // World units per unit of the art, in which the front is 260 wide.
+    private const float ArtScale = 108f / 260f;
+    private const int BiteStages = 6;
+
+    private SvgDrawing _drawing = null!;
     private float _shakeSeconds;
+    private int _shownStage;
 
     public GameScreen Game { get; set; } = null!;
-    public Color Color { get; set; }
-    public Color RibbonColor { get; set; }
+
+    /// <summary>One of <see cref="World.PresentColors"/>.</summary>
+    public string Color { get; set; } = "";
+
     public bool IsEaten { get; private set; }
 
     /// <summary>0 is untouched, 1 is fully chewed. Set every frame by the screen.</summary>
     public float ChewedAmount { get; set; }
 
     /// <summary>World Y of the top, where a chewing slime sits.</summary>
-    public float TopY => World.GroundY + Height * RemainingHeight;
-
-    private float RemainingHeight => 1f - 0.6f * ChewedAmount;
+    public float TopY => World.GroundY + Height * (1f - 0.6f * ChewedAmount);
 
     public override void CustomInitialize()
     {
-        Layer = Game.WorldLayer;
         Y = World.GroundY;
-        Z = World.PresentZ + SortOffset;
-
-        Add(ShapeHelper.Ellipse(0f, 0f, Width * 0.62f, 18f, GameScreen.ShadowColor), Game.ShadowLayer);
-        _box = ShapeHelper.Rect(0f, 0f, Width, Height, Color);
-        _lid = ShapeHelper.Rect(0f, 0f, Width * 1.1f, 18f, Color.Lerp(Color, Color.White, 0.25f), z: 0.01f);
-        _ribbon = ShapeHelper.Rect(0f, 0f, 16f, Height, RibbonColor, z: 0.02f);
-        _bowLeft = ShapeHelper.Circle(0f, 0f, 11f, RibbonColor, z: 0.03f);
-        _bowRight = ShapeHelper.Circle(0f, 0f, 11f, RibbonColor, z: 0.03f);
-        foreach (var part in new IAttachable[] { _box, _lid, _ribbon, _bowLeft, _bowRight }) Add(part);
-        Arrange();
+        Z = World.PresentZ;
+        _drawing = new SvgDrawing(Game, Game.WorldLayer);
+        Show($"present-{Color}-0", 0f);
     }
 
     public override void CustomActivity(FrameTime time)
     {
+        if (IsEaten) return;
         _shakeSeconds = ChewedAmount > 0f ? _shakeSeconds + time.DeltaSeconds : 0f;
-        Arrange();
+
+        // The first bite shows at once.
+        int stage = ChewedAmount > 0.02f ? Math.Min(BiteStages - 1, 1 + (int)(ChewedAmount * (BiteStages - 1))) : 0;
+        if (stage > _shownStage) Game.SpawnPuff(new Vector3(X, TopY, Z + SortOffset), 1f, $"scrap-{Color}");
+        _shownStage = stage;
+        Show($"present-{Color}-{stage}", MathF.Sin(_shakeSeconds * 45f) * 4f);
     }
 
+    /// <summary>Leaves only torn paper in the snow.</summary>
     public void Eat()
     {
         IsEaten = true;
-        Destroy();
+        Game.SpawnPuff(new Vector3(X, TopY, Z + SortOffset), 1.6f, $"scrap-{Color}");
+        Show($"present-{Color}-eaten", 0f);
     }
 
-    private void Arrange()
+    public override void CustomDestroy() => _drawing.Remove();
+
+    private void Show(string art, float shake)
     {
-        float height = Height * RemainingHeight;
-        float shake = MathF.Sin(_shakeSeconds * 45f) * 4f;
-        _box.X = _lid.X = _ribbon.X = shake;
-        _box.Height = _ribbon.Height = height;
-        _box.Y = _ribbon.Y = height / 2f;
-        _lid.Y = height - 9f;
-        _bowLeft.X = shake - 11f;
-        _bowRight.X = shake + 11f;
-        _bowLeft.Y = _bowRight.Y = height + 7f;
+        _drawing.Begin(new Vector3(X + shake, Y, Z), ArtScale, sortOffset: SortOffset);
+        _drawing.Draw(ArtLibrary.Get(art));
+        _drawing.End();
     }
 }

@@ -13,6 +13,7 @@ public static class World
     public const float GroundY = -190f;
     public const float PresentZ = 330f;
     public static readonly float[] PresentX = [-330f, -110f, 110f, 330f];
+    public static readonly string[] PresentColors = ["red", "yellow", "green", "blue"];
 
     /// <summary>World Y that the ground reaches far away. The camera looks straight ahead from Y 0.</summary>
     public const float HorizonY = 0f;

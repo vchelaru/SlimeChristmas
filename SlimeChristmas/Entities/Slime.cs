@@ -1,11 +1,9 @@
 using System.Numerics;
 using Apos.Shapes;
 using FlatRedBall2;
-using FlatRedBall2.Collision;
 using SlimeChristmas.Art;
 using SlimeChristmas.Logic;
 using SlimeChristmas.Screens;
-using Color = Microsoft.Xna.Framework.Color;
 
 namespace SlimeChristmas.Entities;
 
@@ -19,8 +17,6 @@ public class Slime : Entity
 
     // The share of the defeat after which the flattened body bursts and only its clothes are left.
     private const float BurstProgress = 0.45f;
-
-    private static readonly Color ShadowColor = new(126, 151, 197);
 
     // World units per unit of the art, in which a slime is 200 wide.
     private const float RestingArtScale = HalfWidth / 100f;
@@ -42,7 +38,7 @@ public class Slime : Entity
     private ShapeSvg? _scarf;
     private SvgDrawing _drawing = null!;
     private SvgDrawing _paws = null!;
-    private Polygon _shadow = null!;
+    private SvgDrawing _shadow = null!;
     private float _sortOffset;
 
     private float _age;
@@ -93,8 +89,7 @@ public class Slime : Entity
         Y = World.GroundY;
         _hitsLeft = Tuning.Hits;
 
-        _shadow = ShapeHelper.Ellipse(0f, 0f, HalfWidth, 1f, ShadowColor);
-        Add(_shadow, Game.ShadowLayer);
+        _shadow = new SvgDrawing(Game, Game.ShadowLayer);
         _drawing = new SvgDrawing(Game, Game.WorldLayer);
         _paws = new SvgDrawing(Game, Game.WorldLayer);
         _sortOffset = Game.NextSlimeSortOffset();
@@ -113,6 +108,7 @@ public class Slime : Entity
     public override void CustomDestroy()
     {
         _drawing.Remove();
+        _shadow.Remove();
         _paws.Remove();
     }
 
@@ -200,6 +196,7 @@ public class Slime : Entity
                 StartHop();
                 break;
             case SlimeState.Hopping:
+                Game.LeaveTrack(Feet, HalfWidth * Tuning.Scale);
                 if (_target is { IsEaten: false } && Z == World.PresentZ) Enter(SlimeState.Chewing, Tuning.ChewSeconds);
                 else Enter(SlimeState.Resting, Tuning.HopRestSeconds);
                 break;
@@ -306,8 +303,9 @@ public class Slime : Entity
         float shadowWidth = halfWidth * 1.15f * stretch.X * (1f - 0.35f * MathF.Min(1f, height / 200f));
         if (State == SlimeState.Burrowed) shadowWidth = halfWidth * (0.4f + Progress);
         if (_hasBurst) shadowWidth = halfWidth * (1.05f - Progress);
-        _shadow.Y = World.GroundY - Y;
-        _shadow.SetPoints(ShapeHelper.EllipsePoints(shadowWidth, shadowWidth * MathF.Max(0.2f, ShapeHelper.GroundFlattening(Z))));
+        _shadow.Begin(new Vector3(X, World.GroundY, Z), shadowWidth / 100f);
+        _shadow.Draw(ArtLibrary.Get("shadow"));
+        _shadow.End();
     }
 
     /// <param name="feet">Y of the feet in art units, where the ground is 0 and up is negative.</param>

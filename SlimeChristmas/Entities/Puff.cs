@@ -1,34 +1,33 @@
 using System.Numerics;
 using FlatRedBall2;
-using FlatRedBall2.Collision;
+using SlimeChristmas.Art;
 using SlimeChristmas.Screens;
-using Color = Microsoft.Xna.Framework.Color;
 
 namespace SlimeChristmas.Entities;
 
-/// <summary>A burst of snow.</summary>
+/// <summary>A burst of snow or wrapping paper.</summary>
 public class Puff : Entity
 {
-    private const float Lifetime = 0.45f;
+    private const float Lifetime = 0.5f;
     private const float Gravity = 700f;
 
-    private readonly List<(Circle Circle, Vector2 Velocity, float Radius)> _clumps = [];
+    private readonly List<(Vector2 Velocity, float Scale, float Spin)> _bits = [];
+    private SvgDrawing _drawing = null!;
     private float _age;
 
     public GameScreen Game { get; set; } = null!;
     public float Size { get; set; } = 1f;
+    public string Art { get; set; } = "";
 
     public override void CustomInitialize()
     {
-        Layer = Game.WorldLayer;
+        _drawing = new SvgDrawing(Game, Game.WorldLayer);
         for (int i = 0; i < 9; i++)
         {
-            float radius = Size * Engine.Random.Between(6f, 13f);
-            var color = i % 2 == 0 ? Color.White : new Color(200, 220, 240);
-            var clump = ShapeHelper.Circle(0f, 0f, radius, color);
-            var velocity = Size * new Vector2(Engine.Random.Between(-190f, 190f), Engine.Random.Between(60f, 260f));
-            _clumps.Add((clump, velocity, radius));
-            Add(clump);
+            _bits.Add((
+                Size * new Vector2(Engine.Random.Between(-190f, 190f), Engine.Random.Between(60f, 260f)),
+                Size * Engine.Random.Between(0.6f, 1.25f),
+                Engine.Random.Between(-700f, 700f)));
         }
     }
 
@@ -41,11 +40,15 @@ public class Puff : Entity
             return;
         }
 
-        foreach (var (circle, velocity, radius) in _clumps)
+        var svg = ArtLibrary.Get(Art);
+        _drawing.Begin(new Vector3(X, Y, Z), 1f);
+        foreach (var (velocity, scale, spin) in _bits)
         {
-            circle.X = velocity.X * _age;
-            circle.Y = velocity.Y * _age - 0.5f * Gravity * _age * _age;
-            circle.Radius = radius * (1f - _age / Lifetime);
+            float fall = 0.5f * Gravity * _age * _age;
+            _drawing.Draw(svg, velocity.X * _age, fall - velocity.Y * _age, spin * _age, scale * (1f - _age / Lifetime));
         }
+        _drawing.End();
     }
+
+    public override void CustomDestroy() => _drawing.Remove();
 }

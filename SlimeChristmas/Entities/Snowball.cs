@@ -1,17 +1,20 @@
 using System.Numerics;
 using FlatRedBall2;
-using FlatRedBall2.Collision;
+using SlimeChristmas.Art;
 using SlimeChristmas.Logic;
 using SlimeChristmas.Screens;
-using Color = Microsoft.Xna.Framework.Color;
 
 namespace SlimeChristmas.Entities;
 
 public class Snowball : Entity
 {
-    private Polygon _shadow = null!;
-    private Circle _outline = null!;
-    private Circle _ball = null!;
+    private const float ArtRadius = 26.5f;
+
+    // How far it moves in a frame, in units of its radius, when the trail is at full length.
+    private const float FullTrailSpeed = 0.7f;
+
+    private SvgDrawing _drawing = null!;
+    private SvgDrawing _shadow = null!;
 
     public SnowballFlight Flight { get; set; } = null!;
     public float Radius { get; set; }
@@ -21,13 +24,8 @@ public class Snowball : Entity
 
     public override void CustomInitialize()
     {
-        Layer = Game.WorldLayer;
-        _shadow = ShapeHelper.Ellipse(0f, 0f, Radius, Radius * 0.3f, GameScreen.ShadowColor);
-        Add(_shadow, Game.ShadowLayer);
-        _outline = ShapeHelper.Circle(0f, 0f, Radius, new Color(120, 150, 190));
-        _ball = ShapeHelper.Circle(0f, 0f, Radius, Color.White, z: 0.01f);
-        Add(_outline);
-        Add(_ball);
+        _drawing = new SvgDrawing(Game, Game.WorldLayer);
+        _shadow = new SvgDrawing(Game, Game.ShadowLayer);
         MoveToFlight();
     }
 
@@ -37,17 +35,35 @@ public class Snowball : Entity
         MoveToFlight();
     }
 
+    public override void CustomDestroy()
+    {
+        _drawing.Remove();
+        _shadow.Remove();
+    }
+
     private void MoveToFlight()
     {
-        Vector3 position = Flight.Position;
-        X = position.X;
-        Y = position.Y;
-        Z = position.Z;
-        _shadow.Y = World.GroundY - Y;
+        var position = Flight.Position;
+        (X, Y, Z) = (position.X, position.Y, position.Z);
 
         // The throw starts right by the camera, where a true-size ball would fill the screen.
         float distance = World.PerspectiveDistance - Z;
-        _ball.Radius = Radius * MathF.Min(1f, distance / (World.PerspectiveDistance - AimPlaneZ));
-        _outline.Radius = _ball.Radius * 1.12f;
+        float radius = Radius * MathF.Min(1f, distance / (World.PerspectiveDistance - AimPlaneZ));
+
+        // The trail points back along the way it moves on screen, where down is positive.
+        var moved = OnScreen(position) - OnScreen(Flight.PreviousPosition);
+        float angle = MathF.Atan2(moved.Y, moved.X) * 180f / MathF.PI;
+        float trail = MathF.Min(1f, moved.Length() / (radius * World.ScaleAt(Z) * FullTrailSpeed));
+
+        _drawing.Begin(position, radius / ArtRadius);
+        if (trail > 0.2f) _drawing.Draw(ArtLibrary.Get("snowball-trail"), 0f, 0f, angle, trail, 1f);
+        _drawing.Draw(ArtLibrary.Get("snowball"));
+        _drawing.End();
+
+        _shadow.Begin(position with { Y = World.GroundY }, radius / 100f);
+        _shadow.Draw(ArtLibrary.Get("shadow"));
+        _shadow.End();
     }
+
+    private static Vector2 OnScreen(Vector3 position) => new Vector2(position.X, -position.Y) * World.ScaleAt(position.Z);
 }
