@@ -38,6 +38,11 @@ Set-Scene 9; Move-Pointer 640 192; Step 2; Save-Shot '9-ahead-far'
 Set-Scene 11; Move-Pointer 390 210; Step 2; Save-Shot '11-side-left'
 Set-Scene 11; Move-Pointer 1000 300; Step 2; Save-Shot '12-side-right'
 
+# The same slime, with a throw that lands in front of it, on it, and behind it.
+Set-Scene 12; Move-Pointer 880 500; Step 2; Save-Shot '13-short'
+Set-Scene 13; Move-Pointer 890 420; Step 2; Save-Shot '14-on-target'
+Set-Scene 14; Move-Pointer 880 300; Step 2; Save-Shot '15-overshoot'
+
 Set-Scene 6; Step 260; Save-Shot '6-game-over'
 $commands.Add(@{ cmd = 'quit' })
 

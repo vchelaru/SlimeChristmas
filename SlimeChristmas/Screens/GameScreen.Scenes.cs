@@ -58,6 +58,18 @@ public partial class GameScreen
             case 8:
                 _hud.ShowSceneLabel("STRAIGHT AHEAD: MIDDLE");
                 break;
+            case 12:
+                _hud.ShowSceneLabel("SHORT");
+                PlaceSlime(440f, -350f);
+                break;
+            case 13:
+                _hud.ShowSceneLabel("ON TARGET");
+                PlaceSlime(440f, -350f);
+                break;
+            case 14:
+                _hud.ShowSceneLabel("OVERSHOOT");
+                PlaceSlime(440f, -350f);
+                break;
             case 11:
                 _hud.ShowSceneLabel("TO THE SIDE");
                 break;

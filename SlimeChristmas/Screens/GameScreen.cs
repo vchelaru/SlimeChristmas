@@ -36,7 +36,6 @@ public partial class GameScreen : Screen
 
     public Layer ShadowLayer { get; } = new("Shadows");
     public Layer WorldLayer { get; } = new("World");
-    public Layer ReticleLayer { get; } = new("Reticles");
 
     public Tuning Tuning { get; private set; } = null!;
 
@@ -55,7 +54,6 @@ public partial class GameScreen : Screen
         Scenery.AddTo(this);
         Layers.Add(ShadowLayer);
         Layers.Add(WorldLayer);
-        Layers.Add(ReticleLayer);
         _hud = new Hud(this);
 
         _slimes = new Factory<Slime>(this);
