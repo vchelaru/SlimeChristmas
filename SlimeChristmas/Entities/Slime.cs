@@ -386,8 +386,9 @@ public class Slime : Entity
             float wobble = Math.Clamp(_hatLift.Value, -14f, 26f);
             _hat.Draw(_drawing, Lean(0f, -artHeight * stretch.Y + 14f - MathF.Max(0f, wobble)), lean - 8f - wobble * 0.5f, 0.86f, _hatSwing.Value);
         }
+        // Snow stuck to it turns with the face.
         foreach (var (offset, rotation, snowScale) in _stuckSnow)
-            Draw(ArtLibrary.Get("splat"), offset.X * stretch.X, offset.Y * stretch.Y * artHeight / ArtHeight, rotation, snowScale, snowScale);
+            Draw(ArtLibrary.Get("splat"), glance + offset.X * stretch.X, offset.Y * stretch.Y * artHeight / ArtHeight, rotation, snowScale, snowScale);
     }
 
     /// <summary>Before it comes out, a bit of the hat or two hands show above the shivering snow.</summary>
