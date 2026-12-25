@@ -28,6 +28,7 @@ public class Present : Entity
     public string Color { get; set; } = "";
 
     public bool IsEaten { get; private set; }
+    public float Damage => _health.Damage;
 
     /// <summary>World Y of the middle of the lid, where a chewing slime sits.</summary>
     public const float TopY = World.GroundY + Height + 13f;
@@ -58,6 +59,15 @@ public class Present : Entity
         _health.Chew(seconds, Game.Tuning.Present.SecondsToEat);
         _isBeingChewed = true;
         if (_health.IsEaten) Eat();
+    }
+
+    /// <summary>A slime landed on it and took the first bite.</summary>
+    public void TakeLandingBite()
+    {
+        _health.Chew(Game.Tuning.Present.LandingDamage, secondsToEat: 1f);
+        _shownStage = _health.Stage;
+        if (_health.IsEaten) Eat();
+        else Game.SpawnPuff(new Vector3(X, TopY, Z + SortOffset), 1f, $"scrap-{Color}");
     }
 
     /// <summary>For scripted scenes.</summary>

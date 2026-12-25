@@ -8,7 +8,6 @@ public enum SlimeFace { Wow, Calm, Blink, Happy, Hit, Dizzy, Full, MouthOpen, Mo
 public static class SlimePose
 {
     public const float HitFaceSeconds = 0.7f;
-    public const float FirstBiteSeconds = 0.25f;
     public const float ChewStepSeconds = 0.09f;
 
     /// <summary>Share of the rest between hops after which the slime crouches for the next one.</summary>
@@ -21,7 +20,8 @@ public static class SlimePose
     private const float RestBlinkStart = 0.32f;
     private const float RestBlinkEnd = 0.45f;
 
-    private static readonly SlimeFace[] ChewCycle = [SlimeFace.MouthHalf, SlimeFace.MouthShut, SlimeFace.MouthHalf, SlimeFace.MouthOpen];
+    // It bites as it lands.
+    private static readonly SlimeFace[] ChewCycle = [SlimeFace.MouthShut, SlimeFace.MouthHalf, SlimeFace.MouthOpen, SlimeFace.MouthHalf];
 
     /// <param name="progress">Share of <paramref name="state"/> that has passed.</param>
     /// <param name="stateSeconds">Seconds since the slime entered <paramref name="state"/>.</param>
@@ -29,15 +29,16 @@ public static class SlimePose
     {
         SlimeState.Defeated => SlimeFace.Dizzy,
         SlimeState.Leaving => SlimeFace.Full,
-        SlimeState.Chewing => stateSeconds < FirstBiteSeconds
-            ? SlimeFace.MouthOpen
-            : ChewCycle[(int)((stateSeconds - FirstBiteSeconds) / ChewStepSeconds) % ChewCycle.Length],
+        SlimeState.Chewing => ChewCycle[(int)(stateSeconds / ChewStepSeconds) % ChewCycle.Length],
         _ when secondsSinceHit < HitFaceSeconds => SlimeFace.Hit,
         SlimeState.Popping => SlimeFace.Wow,
         SlimeState.Hopping => SlimeFace.Happy,
         SlimeState.Resting => progress is >= RestBlinkStart and < RestBlinkEnd ? SlimeFace.Blink : SlimeFace.Calm,
         _ => SlimeFace.Calm,
     };
+
+    /// <summary>How often the mouth has shut since the slime landed on the present, counting the landing.</summary>
+    public static int CountBites(float chewingSeconds) => 1 + (int)(chewingSeconds / ChewStepSeconds) / ChewCycle.Length;
 
     /// <summary>The height the body springs toward, relative to its normal height.</summary>
     public static float GetTargetStretch(SlimeState state, float progress, SlimeFace face) => state switch

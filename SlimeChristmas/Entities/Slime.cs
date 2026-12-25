@@ -61,6 +61,7 @@ public class Slime : Entity
     private float _stateSeconds;
     private float _stateDuration;
     private int _hitsLeft;
+    private int _bites;
 
     public GameScreen Game { get; set; } = null!;
     public SlimeState State { get; private set; }
@@ -250,7 +251,7 @@ public class Slime : Entity
                 break;
             case SlimeState.Hopping:
                 Game.LeaveTrack(Feet, HalfWidth * Tuning.Scale);
-                if (_target is { IsEaten: false } && Z == World.PresentZ) Enter(SlimeState.Chewing, float.PositiveInfinity);
+                if (_target is { IsEaten: false } && Z == World.PresentZ) StartChewing();
                 else Rest();
                 break;
             case SlimeState.Leaving:
@@ -259,6 +260,24 @@ public class Slime : Entity
                 Destroy();
                 break;
         }
+    }
+
+    private void StartChewing()
+    {
+        Enter(SlimeState.Chewing, float.PositiveInfinity);
+        _bites = 0;
+        PlayBites();
+        _target!.TakeLandingBite();
+        if (_target.IsEaten) Enter(SlimeState.Leaving, Tuning.LeaveSeconds);
+    }
+
+    /// <summary>Makes a noise each time the mouth shuts.</summary>
+    private void PlayBites()
+    {
+        int bites = SlimePose.CountBites(_stateSeconds);
+        if (bites == _bites) return;
+        _bites = bites;
+        Game.RequestSound(GameSound.Chomp);
     }
 
     /// <summary>Lasts until the present is gone or a snowball knocks the slime off.</summary>
@@ -271,6 +290,7 @@ public class Slime : Entity
             Rest();
             return;
         }
+        PlayBites();
         _target.Chew(seconds);
         if (_target.IsEaten) Enter(SlimeState.Leaving, Tuning.LeaveSeconds);
     }

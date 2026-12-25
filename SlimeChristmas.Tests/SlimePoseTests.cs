@@ -9,14 +9,27 @@ public class SlimePoseTests
     private const float NotHit = 99f;
 
     [Fact]
-    public void ChooseFace_Chewing_OpensWideThenChewsThroughEveryMouth()
+    public void CountBites_GoesUpExactlyWhenTheMouthShuts()
     {
-        SlimePose.ChooseFace(SlimeState.Chewing, 0f, 0f, NotHit).ShouldBe(SlimeFace.MouthOpen);
+        SlimeFace FaceAt(int frame) => SlimePose.ChooseFace(SlimeState.Chewing, 0f, frame / 60f, NotHit);
+
+        SlimePose.CountBites(0f).ShouldBe(1);
+        for (int frame = 1; frame < 120; frame++)
+        {
+            bool hasBitten = SlimePose.CountBites(frame / 60f) > SlimePose.CountBites((frame - 1) / 60f);
+            hasBitten.ShouldBe(FaceAt(frame) == SlimeFace.MouthShut && FaceAt(frame - 1) != SlimeFace.MouthShut, $"frame {frame}");
+        }
+    }
+
+    [Fact]
+    public void ChooseFace_Chewing_BitesOnLandingThenChewsThroughEveryMouth()
+    {
+        SlimePose.ChooseFace(SlimeState.Chewing, 0f, 0f, NotHit).ShouldBe(SlimeFace.MouthShut);
 
         var faces = Enumerable.Range(0, 8)
-            .Select(i => SlimePose.ChooseFace(SlimeState.Chewing, 0f, SlimePose.FirstBiteSeconds + (i + 0.5f) * SlimePose.ChewStepSeconds, NotHit));
+            .Select(i => SlimePose.ChooseFace(SlimeState.Chewing, 0f, (i + 0.5f) * SlimePose.ChewStepSeconds, NotHit));
 
-        SlimeFace[] cycle = [SlimeFace.MouthHalf, SlimeFace.MouthShut, SlimeFace.MouthHalf, SlimeFace.MouthOpen];
+        SlimeFace[] cycle = [SlimeFace.MouthShut, SlimeFace.MouthHalf, SlimeFace.MouthOpen, SlimeFace.MouthHalf];
         faces.ShouldBe(cycle.Concat(cycle));
     }
 

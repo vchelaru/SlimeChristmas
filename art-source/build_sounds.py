@@ -64,7 +64,15 @@ def defeat():
     thump[:len(start)] = start
     return thump + .38 * soften(pop, 4500)
 
+def chomp():
+    # Two quick crunches, the teeth going in and then meeting, over a dull bite.
+    t = time(.15)
+    second = np.maximum(0, t - .045)
+    crunch = soften(noise(slide(7000, 1500, t, 20), 3), 3200)
+    return crunch * (.7 * fade(t, .001, 90) + (t >= .045) * fade(second, .001, 45)) + .5 * square(slide(260, 110, t, 30), .3) * fade(t, .002, 40)
+
 os.makedirs(OUT, exist_ok=True)
 write("throw", throw(), .25)
+write("chomp", chomp(), .4)
 write("hit", hit(), .7)
 write("defeat", defeat(), .7)

@@ -72,6 +72,7 @@ public class SlimeTuning
 public class PresentTuning
 {
     public required float SecondsToEat { get; init; }
+    public required float LandingDamage { get; init; }
 }
 
 public class RampTuning

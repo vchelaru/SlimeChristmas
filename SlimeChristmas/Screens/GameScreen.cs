@@ -148,6 +148,9 @@ public partial class GameScreen : Screen
     public bool IsFrontAtPresent(Slime slime) => _slimes.Instances.All(other =>
         other.State != SlimeState.Chewing || other.Target != slime.Target || other.SortOffset <= slime.SortOffset);
 
+    /// <summary>Plays it this frame, unless something more important sounds.</summary>
+    public void RequestSound(GameSound sound) => _frameSound.Request(sound);
+
     /// <summary>Marks the snow where a slime landed.</summary>
     public void LeaveTrack(Vector3 position, float halfWidth) => _tracks.Create(track =>
     {

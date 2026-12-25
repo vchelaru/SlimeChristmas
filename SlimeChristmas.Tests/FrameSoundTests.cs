@@ -10,6 +10,7 @@ public class FrameSoundTests
     public void Take_SeveralRequested_GivesOnlyTheMostImportant()
     {
         var sound = new FrameSound();
+        sound.Request(GameSound.Chomp);
         sound.Request(GameSound.Hit);
         sound.Request(GameSound.Defeat);
         sound.Request(GameSound.Throw);

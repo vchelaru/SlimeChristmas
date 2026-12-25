@@ -36,7 +36,9 @@
   },
   "present": {
     // How long one slime takes to eat a whole present. Two on it take half as long. Damage never heals.
-    "secondsToEat": 6.0
+    "secondsToEat": 6.0,
+    // The share of a present that is gone the moment a slime lands on it, every time one does.
+    "landingDamage": 0.1
   },
   // Wii remotes. WiiRemoteTest shows what these do.
   "remote": {
