@@ -10,6 +10,7 @@ public class Tuning
     public required PresentTuning Present { get; init; }
     public required RampTuning Ramp { get; init; }
     public required RemoteTuning Remote { get; init; }
+    public required AudioTuning Audio { get; init; }
 
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -33,6 +34,12 @@ public class ThrowTuning
     public required float OriginZ { get; init; }
     public required float OriginSpreadX { get; init; }
     public required float AimPlaneZ { get; init; }
+}
+
+public class AudioTuning
+{
+    public required float MusicVolume { get; init; }
+    public required float SoundVolume { get; init; }
 }
 
 public class RemoteTuning

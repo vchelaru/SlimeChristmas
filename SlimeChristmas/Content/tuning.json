@@ -48,6 +48,11 @@
     // Below 0 (try -0.35) for a sensor bar above the screen, above 0 (try 0.35) for one below it.
     "verticalOffset": 0
   },
+  // From 0 (off) to 1.
+  "audio": {
+    "musicVolume": 0.4,
+    "soundVolume": 0.8
+  },
   "ramp": {
     "firstSpawnSeconds": 1.0,
     "startSpawnInterval": 4.0,

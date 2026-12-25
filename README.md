@@ -11,4 +11,4 @@ To check the Wii remotes, or to find out how to connect them:
 
     dotnet run --project WiiRemoteTest
 
-Edit `SlimeChristmas/Content/tuning.json` while the game runs to change speeds, hits, gravity, remote aiming and so on.
+Edit `SlimeChristmas/Content/tuning.json` while the game runs to change speeds, hits, gravity, remote aiming, volume and so on. `art-source/build_sounds.py` makes the sound effects.

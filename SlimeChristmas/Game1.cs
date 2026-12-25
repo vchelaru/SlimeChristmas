@@ -1,7 +1,9 @@
 using FlatRedBall2;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Audio;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
+using Microsoft.Xna.Framework.Media;
 using SlimeChristmas.Input;
 using SlimeChristmas.Screens;
 
@@ -40,6 +42,8 @@ public class Game1 : Game
             // Scripted runs must not touch the family's best times.
             StorageRootDirectory = isScripted ? Path.Combine(AppContext.BaseDirectory, "scripted-saves") : null,
         }, screen => screen.Remotes = _remotes);
+        // Scripted runs are silent.
+        if (isScripted) (SoundEffect.MasterVolume, MediaPlayer.IsMuted) = (0f, true);
         // Scripted runs play with their own pointer.
         if (!isScripted) _remotes.StartScanning();
     }

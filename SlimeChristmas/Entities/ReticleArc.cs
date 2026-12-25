@@ -9,7 +9,8 @@ using Color = Microsoft.Xna.Framework.Color;
 namespace SlimeChristmas.Entities;
 
 /// <summary>
-/// A player's predicted throw: a faint dotted arc and a solid ring on the snow where it lands. Every dot has
+/// A player's predicted throw: a faint dotted arc, and a solid ring around the slime it will hit or
+/// else on the snow where it lands. Every dot has
 /// its own depth, so slimes and presents hide what passes behind them.
 /// </summary>
 public class ReticleArc : Entity
@@ -19,6 +20,12 @@ public class ReticleArc : Entity
 
     // The arc is only a guide. More solid than this and it hides the slime that the ring is under.
     private const float BeadOpacity = 0.4f;
+
+    private const float MinHitScreenRadius = 20f;
+    private const float HitStroke = 1.1f;
+
+    // Nothing covers the ring around a slime.
+    private const float HitSortOffset = 10000f;
 
     private const float LandingRadius = 42f;
     private const float MinLandingScreenRadius = 26f;
@@ -32,6 +39,7 @@ public class ReticleArc : Entity
 
     private readonly Circle[] _beads = new Circle[MaxBeads];
     private SvgDrawing _landing = null!;
+    private SvgDrawing _hit = null!;
     private bool _isShown = true;
 
     public GameScreen Game { get; set; } = null!;
@@ -40,24 +48,44 @@ public class ReticleArc : Entity
     /// <summary>star, bell or flake.</summary>
     public string Shape { get; set; } = "";
 
+    /// <summary>Size of the ring around a slime. Different for each player, so that rings around the same slime all show.</summary>
+    public float HitRingScale { get; set; } = 1f;
+
     public override void CustomInitialize()
     {
         Layer = Game.WorldLayer;
         for (int i = 0; i < MaxBeads; i++) _beads[i] = AddBead(new Color(Color, BeadOpacity));
         // On the snow, under everything that stands on it.
         _landing = new SvgDrawing(Game, Game.ShadowLayer);
+        _hit = new SvgDrawing(Game, Game.WorldLayer);
     }
 
-    public void Show(Trajectory trajectory)
+    /// <param name="target">The slime that the throw will hit, if any.</param>
+    /// <param name="endTime">Seconds after the throw at which it hits the slime or lands.</param>
+    public void Show(Trajectory trajectory, Slime? target, float endTime)
     {
         SetShown(true);
+        _landing.IsVisible = target == null;
+        _hit.IsVisible = target != null;
+        if (target != null)
+        {
+            var center = target.VisibleCenter;
+            float hitScale = World.ScaleAt(center.Z);
+            float hitRadius = MathF.Max(target.VisibleRadius, MinHitScreenRadius / hitScale) * HitRingScale;
+            _hit.Begin(center, hitRadius / 100f, sortOffset: HitSortOffset);
+            _hit.Draw(ArtLibrary.Get($"hit-{Shape}"));
+            _hit.End();
+            ShowBeads(trajectory, endTime, World.ToScreen(center), new Vector2(hitRadius * hitScale * HitStroke));
+            return;
+        }
+
         var landing = trajectory.PositionAt(trajectory.LandTime) with { Y = World.GroundY };
         float scale = World.ScaleAt(landing.Z);
         float radius = MathF.Max(LandingRadius, MinLandingScreenRadius / scale);
         _landing.Begin(landing, radius / 100f);
         _landing.Draw(ArtLibrary.Get($"landing-{Shape}"));
         _landing.End();
-        ShowBeads(trajectory, World.ToScreen(landing), radius * scale * LandingStroke);
+        ShowBeads(trajectory, endTime, World.ToScreen(landing), radius * scale * LandingStroke * new Vector2(1f, LandingFlatness));
     }
 
     public void Hide() => SetShown(false);
@@ -67,19 +95,19 @@ public class ReticleArc : Entity
         if (_isShown == isShown) return;
         _isShown = isShown;
         IsVisible = isShown;
-        _landing.IsVisible = isShown;
+        _landing.IsVisible = _hit.IsVisible = isShown;
     }
 
     /// <summary>Beads at even distances on screen, leaving out those that would touch the ring.</summary>
-    private void ShowBeads(Trajectory trajectory, Vector2 ringOnScreen, float ringRadius)
+    private void ShowBeads(Trajectory trajectory, float endTime, Vector2 ringOnScreen, Vector2 ringRadius)
     {
-        float start = MathF.Min(trajectory.AimTime * ArcStart, trajectory.LandTime);
+        float start = MathF.Min(trajectory.AimTime * ArcStart, endTime);
         int used = 0;
         float sinceLast = float.MaxValue;
         var previous = Vector2.Zero;
         for (int i = 0; i <= Samples && used < MaxBeads; i++)
         {
-            var point = trajectory.PositionAt(start + (trajectory.LandTime - start) * i / Samples);
+            var point = trajectory.PositionAt(start + (endTime - start) * i / Samples);
             float scale = World.ScaleAt(point.Z);
             var onScreen = World.ToScreen(point);
             if (i > 0) sinceLast += Vector2.Distance(onScreen, previous);
@@ -88,7 +116,7 @@ public class ReticleArc : Entity
             float radius = Math.Clamp(3f * scale, 2.2f, 4.5f);
             if (sinceLast < radius * 3.4f) continue;
             sinceLast = 0f;
-            var fromRing = (onScreen - ringOnScreen) / new Vector2(ringRadius + radius, ringRadius * LandingFlatness + radius);
+            var fromRing = (onScreen - ringOnScreen) / (ringRadius + new Vector2(radius));
             if (fromRing.Length() < 1f) continue;
             Place(_beads[used++], point, radius / scale);
         }

@@ -13,6 +13,7 @@ public class Slime : Entity
     private const float HalfWidth = 55f;
     private const float BodyHeight = 74f;
     private const float PopHeight = 90f;
+    private const float KnockbackHeight = 30f;
     private const float DefeatSeconds = 0.85f;
 
     // The share of the defeat after which the flattened body bursts and only its clothes are left.
@@ -64,6 +65,7 @@ public class Slime : Entity
     public GameScreen Game { get; set; } = null!;
     public SlimeState State { get; private set; }
     public Present? Target => _target;
+    public int HitsLeft => _hitsLeft;
 
     /// <summary>Where along the present it sits, so that slimes sharing one are not in the same spot.</summary>
     public float SeatX { get; private set; }
@@ -83,11 +85,21 @@ public class Slime : Entity
     public Vector3 Center => Feet + new Vector3(0f, BodyHeight * Tuning.Scale / 2f, 0f);
     public Vector3 PreviousCenter { get; private set; }
 
+    /// <summary>The middle of the body as drawn. It grows when it chews.</summary>
+    public Vector3 VisibleCenter => State == SlimeState.Chewing
+        ? Feet + new Vector3(0f, ChewingArtHeight * ChewingArtScale * Tuning.Scale / 2f, 0f)
+        : Center;
+
+    /// <summary>The radius of a circle around the body as drawn.</summary>
+    public float VisibleRadius => (State == SlimeState.Chewing ? 74f : 66f) * Tuning.Scale;
+
     private Vector3 Feet
     {
         get => new(X, Y, Z);
         set => (X, Y, Z) = (value.X, value.Y, value.Z);
     }
+
+    private float StateSpeed => State is SlimeState.Hopping or SlimeState.Resting ? Game.SlimeSpeed : 1f;
 
     private SlimeTuning Tuning => Game.Tuning.Slime;
 
@@ -123,7 +135,7 @@ public class Slime : Entity
     public override void CustomActivity(FrameTime time)
     {
         PreviousCenter = Center;
-        _stateSeconds += time.DeltaSeconds * (State is SlimeState.Hopping or SlimeState.Resting ? Game.SlimeSpeed : 1f);
+        _stateSeconds += time.DeltaSeconds * StateSpeed;
         if (State == SlimeState.Chewing) Chew(time.DeltaSeconds);
         UpdateMovement();
         if (Progress >= 1f) FinishState();
@@ -161,9 +173,28 @@ public class Slime : Entity
     /// <summary>For scripted scenes.</summary>
     public void WearEverything() => (_hat, _scarf) = (Clothing.Hat, Clothing.RedScarf);
 
-    private void Rest() => Enter(
-        SlimeState.Resting,
-        HopRest.GetSeconds(Z, World.PresentZ, Tuning.SpawnFarZ, Tuning.NearRestSeconds, Tuning.FarRestSeconds));
+    /// <summary>Where <see cref="Center"/> will be, if nothing hits it and its present lasts.</summary>
+    public Vector3 CenterAfter(float seconds)
+    {
+        float stateSeconds = _stateSeconds + seconds * StateSpeed;
+        var feet = Feet;
+        if (State is SlimeState.Popping or SlimeState.Hopping or SlimeState.KnockedBack)
+        {
+            feet = FeetAt(State, _moveFrom, _moveTo, MathF.Min(1f, stateSeconds / _stateDuration));
+        }
+        else if (State == SlimeState.Resting && stateSeconds > _stateDuration)
+        {
+            feet = FeetAt(SlimeState.Hopping, Feet, GetHopEnd(), MathF.Min(1f, (stateSeconds - _stateDuration) / Tuning.HopSeconds));
+        }
+        return feet + (Center - Feet);
+    }
+
+    private void Rest()
+    {
+        // Chosen before the hop, so that where it goes is known while it rests.
+        ChooseTargetIfNone();
+        Enter(SlimeState.Resting, HopRest.GetSeconds(Z, World.PresentZ, Tuning.SpawnFarZ, Tuning.NearRestSeconds, Tuning.FarRestSeconds));
+    }
 
     private void Enter(SlimeState state, float duration)
     {
@@ -177,13 +208,9 @@ public class Slime : Entity
         switch (State)
         {
             case SlimeState.Popping:
-                Y = World.GroundY + Arc(PopHeight);
-                break;
             case SlimeState.Hopping:
-                Feet = Vector3.Lerp(_moveFrom, _moveTo, Progress) + new Vector3(0f, Arc(Tuning.HopHeight), 0f);
-                break;
             case SlimeState.KnockedBack:
-                Feet = Vector3.Lerp(_moveFrom, _moveTo, Progress) + new Vector3(0f, Arc(30f), 0f);
+                Feet = FeetAt(State, _moveFrom, _moveTo, Progress);
                 break;
             case SlimeState.Chewing:
                 Y = Present.TopY;
@@ -194,7 +221,16 @@ public class Slime : Entity
         }
     }
 
-    private float Arc(float height) => 4f * height * Progress * (1f - Progress);
+    private Vector3 FeetAt(SlimeState state, Vector3 from, Vector3 to, float progress)
+    {
+        float height = state switch
+        {
+            SlimeState.Popping => PopHeight,
+            SlimeState.Hopping => Tuning.HopHeight,
+            _ => KnockbackHeight,
+        };
+        return Vector3.Lerp(from, to, progress) + new Vector3(0f, 4f * height * progress * (1f - progress), 0f);
+    }
 
     private void FinishState()
     {
@@ -202,6 +238,7 @@ public class Slime : Entity
         {
             case SlimeState.Burrowed:
                 Game.SpawnPuff(Feet, 1.3f);
+                _moveFrom = _moveTo = Feet;
                 Enter(SlimeState.Popping, Tuning.PopSeconds);
                 break;
             case SlimeState.Popping:
@@ -246,22 +283,30 @@ public class Slime : Entity
 
     private void StartHop()
     {
-        if (_target is null or { IsEaten: true }) SetTarget(Game.ChoosePresent());
-
+        ChooseTargetIfNone();
         _moveFrom = Feet;
-        _moveTo = Feet;
-        // With every present gone, hop in place to gloat.
-        if (_target != null)
-        {
-            var goal = new Vector3(_target.X + SeatX, World.GroundY, World.PresentZ);
-            var toGoal = goal - Feet;
-            float distance = toGoal.Length();
-            // Stretch the last hop a little rather than finish with a tiny one.
-            _moveTo = distance <= Tuning.HopDistance * 1.3f
-                ? goal with { Y = Present.TopY }
-                : Feet + toGoal * (Tuning.HopDistance / distance);
-        }
+        _moveTo = GetHopEnd();
         Enter(SlimeState.Hopping, Tuning.HopSeconds);
+    }
+
+    private void ChooseTargetIfNone()
+    {
+        if (_target is null or { IsEaten: true }) SetTarget(Game.ChoosePresent());
+    }
+
+    /// <summary>Where a hop that starts here ends.</summary>
+    private Vector3 GetHopEnd()
+    {
+        // With every present gone, hop in place to gloat.
+        if (_target == null) return Feet;
+
+        var goal = new Vector3(_target.X + SeatX, World.GroundY, World.PresentZ);
+        var toGoal = goal - Feet;
+        float distance = toGoal.Length();
+        // Stretch the last hop a little rather than finish with a tiny one.
+        return distance <= Tuning.HopDistance * 1.3f
+            ? goal with { Y = Present.TopY }
+            : Feet + toGoal * (Tuning.HopDistance / distance);
     }
 
     private void AddStuckSnow(Vector3 impact)

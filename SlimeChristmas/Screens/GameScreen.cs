@@ -4,6 +4,7 @@ using System.Text.Json;
 using FlatRedBall2;
 using FlatRedBall2.IO;
 using FlatRedBall2.Rendering;
+using Microsoft.Xna.Framework.Audio;
 using SlimeChristmas.Entities;
 using SlimeChristmas.Input;
 using SlimeChristmas.Logic;
@@ -29,6 +30,9 @@ public partial class GameScreen : Screen
     private Factory<Track> _tracks = null!;
     private Snowfall _snowfall = null!;
     private Hud _hud = null!;
+    private SoundEffect _throwSound = null!;
+    private SoundEffect _hitSound = null!;
+    private SoundEffect _defeatSound = null!;
 
     private bool _isSpawning = true;
     private bool _isGameOver;
@@ -57,6 +61,7 @@ public partial class GameScreen : Screen
         Camera.VanishingPoint = new Vector2(0.5f, World.HorizonFromTop);
 
         Tuning = ReadTuning();
+        ApplyVolume();
         WatchContentDirectory("Content", path => { if (path == TuningFile) ReloadTuning(); });
         // The reticle sits exactly under the pointer and replaces it.
         Engine.Game.IsMouseVisible = false;
@@ -68,6 +73,9 @@ public partial class GameScreen : Screen
         Layers.Add(WorldLayer);
         Scenery.AddForeground(this);
         _hud = new Hud(this);
+        _throwSound = LoadSound("throw");
+        _hitSound = LoadSound("hit");
+        _defeatSound = LoadSound("defeat");
 
         _slimes = new Factory<Slime>(this);
         _snowballs = new Factory<Snowball>(this);
@@ -105,8 +113,16 @@ public partial class GameScreen : Screen
 
     private void TogglePause()
     {
-        if (IsPaused) UnpauseThisScreen();
-        else PauseThisScreen();
+        if (IsPaused)
+        {
+            UnpauseThisScreen();
+            Engine.Audio.ResumeSong();
+        }
+        else
+        {
+            PauseThisScreen();
+            Engine.Audio.PauseSong();
+        }
         _hud.ShowPaused(IsPaused);
     }
 
@@ -153,17 +169,28 @@ public partial class GameScreen : Screen
         puff.Z = position.Z + 1f;
     }
 
+    private SoundEffect LoadSound(string name)
+    {
+        using var stream = TitleContent.OpenStream($"Content/Audio/{name}.wav");
+        var sound = SoundEffect.FromStream(stream);
+        Engine.Content.Track(sound);
+        return sound;
+    }
+
     public static Tuning ReadTuning()
     {
         using var stream = TitleContent.OpenStream("Content/" + TuningFile);
         return Tuning.FromJson(stream);
     }
 
+    private void ApplyVolume() => (Engine.Audio.MusicVolume, Engine.Audio.SoundVolume) = (Tuning.Audio.MusicVolume, Tuning.Audio.SoundVolume);
+
     private void ReloadTuning()
     {
         try
         {
             Tuning = ReadTuning();
+            ApplyVolume();
         }
         catch (JsonException exception)
         {
@@ -195,9 +222,10 @@ public partial class GameScreen : Screen
         {
             var color = colors[i];
             string shape = PlayerSlot.Shapes[i];
+            float ringScale = 1f + 0.16f * i;
             _players[i] = new PlayerSlot(color, seat: i - 1f, inputs[i])
             {
-                Reticles = reticles.Create(arc => { arc.Game = this; arc.Color = color; arc.Shape = shape; }),
+                Reticles = reticles.Create(arc => { arc.Game = this; arc.Color = color; arc.Shape = shape; arc.HitRingScale = ringScale; }),
             };
         }
     }
@@ -222,10 +250,12 @@ public partial class GameScreen : Screen
             }
 
             var trajectory = player.GetTrajectory(isAlone, Tuning.Throw);
-            player.Reticles.Show(trajectory);
+            var target = PredictHit(trajectory, out float endTime);
+            player.Reticles.Show(trajectory, target, endTime);
 
             if (isThrowing && !_isGameOver)
             {
+                Engine.Audio.Play(_throwSound);
                 _snowballs.Create(ball =>
                 {
                     ball.Game = this;
@@ -236,6 +266,24 @@ public partial class GameScreen : Screen
                 });
             }
         }
+    }
+
+    /// <summary>The slime that a snowball thrown now hits first, or null when it lands on the snow.</summary>
+    /// <param name="endTime">Seconds until it hits or lands.</param>
+    private Slime? PredictHit(Trajectory trajectory, out float endTime)
+    {
+        Slime? first = null;
+        endTime = trajectory.LandTime;
+        foreach (var slime in _slimes.Instances)
+        {
+            if (slime.CanBeHit
+                && HitPrediction.WillHit(trajectory, slime.CenterAfter, Tuning.Throw.SnowballRadius + Tuning.Slime.HitRadius, out float time)
+                && time < endTime)
+            {
+                (first, endTime) = (slime, time);
+            }
+        }
+        return first;
     }
 
     private void ResolveSnowballs()
@@ -261,6 +309,7 @@ public partial class GameScreen : Screen
             {
                 var impact = Vector3.Lerp(ball.Flight.PreviousPosition, ball.Flight.Position, firstTime);
                 hit.TakeHit(impact);
+                Engine.Audio.Play(hit.State == SlimeState.Defeated ? _defeatSound : _hitSound);
                 ball.Player.Input?.Rumble();
                 SpawnPuff(impact, 1f);
                 ball.Destroy();

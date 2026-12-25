@@ -3,6 +3,7 @@ using FlatRedBall2;
 using Gum.Forms.Controls;
 using Gum.GueDeriving;
 using Gum.Wireframe;
+using Microsoft.Xna.Framework.Media;
 using RenderingLibrary.Graphics;
 using SlimeChristmas.Art;
 using SlimeChristmas.Input;
@@ -34,6 +35,9 @@ public class StartScreen : Screen
     public override void CustomInitialize()
     {
         _tuning = GameScreen.ReadTuning();
+        // Plays on through every game.
+        Engine.Audio.MusicVolume = _tuning.Audio.MusicVolume;
+        Engine.Audio.PlaySong(Song.FromUri("song", new Uri(Path.Combine(AppContext.BaseDirectory, "Content/Audio/song.ogg"))));
         _mouse = new MouseAimInput(Engine.Input.Cursor, Camera);
         _remoteInputs = Remotes.Seats;
         Engine.Game.IsMouseVisible = true;

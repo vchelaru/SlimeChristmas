@@ -1,4 +1,5 @@
 using System.Numerics;
+using Microsoft.Xna.Framework.Media;
 using SlimeChristmas.Entities;
 using SlimeChristmas.Input;
 using SlimeChristmas.Logic;
@@ -19,8 +20,11 @@ public partial class GameScreen
             IsGameOver = _isGameOver,
             UsesRemotes,
             IsPaused,
+            Music = MediaPlayer.State.ToString(),
+            Sounds = new[] { _throwSound, _hitSound, _defeatSound }.Select(sound => Engine.Audio.IsPlaying(sound)).ToArray(),
             Presents = _presents.Count,
-            Slimes = _slimes.Instances.Select(s => new { s.X, s.Y, s.Z, State = s.State.ToString() }).ToArray(),
+            Predicted = _players.Select(p => p.Input is { IsAiming: true } && PredictHit(p.GetTrajectory(_players.Count(o => o.IsConnected) == 1, Tuning.Throw), out _) is { } s ? _slimes.Instances.ToList().IndexOf(s) : -1).ToArray(),
+            Slimes = _slimes.Instances.Select(s => new { s.X, s.Y, s.Z, State = s.State.ToString(), s.HitsLeft }).ToArray(),
         });
     }
 
