@@ -1,4 +1,5 @@
 using FlatRedBall2;
+using FlatRedBall2.Rendering;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Audio;
 using Microsoft.Xna.Framework.Graphics;
@@ -13,6 +14,7 @@ public class Game1 : Game
 {
     private readonly GraphicsDeviceManager _graphics;
     private readonly RemoteHub _remotes = new();
+    private readonly bool _isScripted = Environment.GetCommandLineArgs().Contains("--frb-auto");
 
     public Game1()
     {
@@ -26,13 +28,14 @@ public class Game1 : Game
         display.PreferredWindowWidth = 1280;
         display.PreferredWindowHeight = 720;
         display.AllowUserResizing = true;
+        // Scripted runs stay in a window, so that they never cover the screen.
+        display.WindowMode = _isScripted ? WindowMode.Windowed : WindowMode.FullscreenBorderless;
     }
 
     protected override void Initialize()
     {
         base.Initialize();
 
-        bool isScripted = Environment.GetCommandLineArgs().Contains("--frb-auto");
         var engine = FlatRedBallService.Default;
         engine.EnableAutomationMode();
         engine.Initialize<StartScreen>(this, new EngineInitSettings
@@ -40,12 +43,12 @@ public class Game1 : Game
             UseFontOversampling = true,
             StorageName = "SlimeChristmas",
             // Scripted runs must not touch the family's best times.
-            StorageRootDirectory = isScripted ? Path.Combine(AppContext.BaseDirectory, "scripted-saves") : null,
+            StorageRootDirectory = _isScripted ? Path.Combine(AppContext.BaseDirectory, "scripted-saves") : null,
         }, screen => screen.Remotes = _remotes);
         // Scripted runs are silent.
-        if (isScripted) (SoundEffect.MasterVolume, MediaPlayer.IsMuted) = (0f, true);
+        if (_isScripted) (SoundEffect.MasterVolume, MediaPlayer.IsMuted) = (0f, true);
         // Scripted runs play with their own pointer.
-        if (!isScripted) _remotes.StartScanning();
+        if (!_isScripted) _remotes.StartScanning();
     }
 
     protected override void Update(GameTime gameTime)
