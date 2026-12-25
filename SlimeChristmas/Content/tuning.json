@@ -46,13 +46,13 @@
   // The star that gives rapid fire to the player who hits it.
   "powerStar": {
     // Defeated slimes drop one at random, about this often on average.
-    "averageSeconds": 25,
+    "averageSeconds": 28,
     // How long it can be hit before it goes away.
     "staySeconds": 7,
     "radius": 85,
     "y": 10,
     "z": -400,
-    "rapidFireSeconds": 8,
+    "rapidFireSeconds": 6,
     // Between two snowballs: 0.1 is ten a second.
     "rapidCooldownSeconds": 0.1
   },
