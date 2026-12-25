@@ -75,9 +75,9 @@ def blush(x, y, color="#ff5c7c"): return ellipse(-x, y, 14, 8, fill=color, opaci
 SPIRAL = "M0,0 C3,-5 9,-2 8,4 C6,12 -6,12 -10,4 C-14,-8 -2,-17 9,-13 C22,-8 22,10 12,18"
 def spiral(x, y): return line(SPIRAL, "#5b2416", 6, transform=f"translate({x} {y}) scale(1.15)")
 
-def faces(p):
+def faces(p, mouth=None):
     dark = lerp(p["o"], "#301030", .55)
-    cat_mouth = line("M-15,-61 C-13,-51 -3,-51 0,-59 C3,-51 13,-51 15,-61", dark, 5.5)
+    cat_mouth = mouth or line("M-15,-61 C-13,-51 -3,-51 0,-59 C3,-51 13,-51 15,-61", dark, 5.5)
     yield "wow", eye(-34, -88, p) + eye(34, -88, p) + blush(62, -62) + ellipse(0, -58, 9, 12, fill="#6b1f4a", stroke=p["o"], stroke_width=4)
     yield "calm", eye(-34, -88, p) + eye(34, -88, p) + blush(62, -62) + cat_mouth
     yield "blink", both("M20,-84 C26,-76 42,-76 48,-84", dark, 7) + blush(62, -62) + cat_mouth
@@ -139,6 +139,46 @@ SPLAT = (path("M-26,4 C-34,-8 -22,-20 -12,-18 C-6,-30 14,-28 16,-16 C30,-16 34,0
          + path("M-14,12 C-2,16 14,12 22,4 C22,18 12,20 8,16 C0,24 -12,22 -14,12Z", fill="#cfe5f8"))
 MOUND = (path("M-128,10 C-128,-14 -104,-16 -92,-26 C-80,-42 -56,-30 -44,-24 C-28,-38 -4,-34 6,-24 C22,-38 46,-38 58,-24 C78,-38 96,-26 104,-14 C122,-12 132,0 128,12 C60,26 -60,26 -128,10Z", fill="#fff", stroke="#8fb8de", stroke_width=5, stroke_linejoin="round")
          + path("M-110,8 C-50,2 60,18 122,2 C124,8 126,10 126,11 C60,22 -60,22 -110,8Z", fill="#cfe4f7"))
+
+# The giant: 240 wide and 168 tall, tangled in Christmas lights.
+GIANT = dict(b="#7db7ff", s="#5592ee", l="#c3deff", o="#274f9e", i="#5aa0ff")
+GIANT_BOTTOM = "C64,-3 58,6 42,6 C26,6 22,-2 6,-1 C-10,0 -14,8 -32,7 C-48,6 -52,-3 -70,-2"
+GIANT_BODY = f"M-120,-36 C-132,-112 -80,-168 0,-168 C80,-168 132,-112 120,-36 C118,-6 98,2 78,-2 {GIANT_BOTTOM} C-98,2 -118,-6 -120,-36Z"
+GIANT_SHADE = f"M34,-164 C92,-152 130,-104 120,-36 C118,-6 98,2 78,-2 {GIANT_BOTTOM} C-96,2 -116,-6 -119,-28 C-60,-6 40,-6 80,-46 C108,-78 84,-134 34,-164Z"
+# Where the loose end of the lights hangs from. SlimeArt.cs has the same numbers.
+LIGHTS_END = (118, -52)
+
+def giant_body(p):
+    return (path(GIANT_BODY, fill=p["b"]) + path(GIANT_SHADE, fill=p["s"])
+            + ellipse(-66, -130, 22, 11, fill="#fff", opacity=.85, transform="rotate(-38 -66 -130)") + circle(-95, -98, 7, fill="#fff", opacity=.85)
+            + path(GIANT_BODY, fill="none", stroke=p["o"], stroke_width=5, stroke_linejoin="round"))
+
+def lights(points, first):
+    """A wire through every other point, curved toward the ones between, with two bulbs per curve."""
+    wire, ink, colors = "#1c6b4a", "#2a2d63", ["#ff5b6e", "#ffd23f", "#3ecf8e", "#ff9ad0", "#ff9a3c"]
+    out, k = "", first
+    for i in range(0, len(points) - 2, 2):
+        (x0, y0), (x1, y1), (x2, y2) = points[i:i + 3]
+        out += line(f"M{x0},{y0} Q{x1},{y1} {x2},{y2}", wire, 6)
+    for i in range(0, len(points) - 2, 2):
+        (x0, y0), (x1, y1), (x2, y2) = points[i:i + 3]
+        for t in (.25, .75):
+            x, y = (1 - t) ** 2 * x0 + 2 * t * (1 - t) * x1 + t * t * x2, (1 - t) ** 2 * y0 + 2 * t * (1 - t) * y1 + t * t * y2
+            color = colors[k % 5]
+            out += circle(x, y + 11, 14, fill=color, opacity=.28) + ellipse(x, y + 12, 6.5, 9.5, fill=color, stroke=ink, stroke_width=3) + f'<rect x="{n(x - 4)}" y="{n(y - 1)}" width="8" height="6" fill="{wire}"/>'
+            k += 1
+    return out
+
+def giant():
+    p = GIANT
+    smile = line("M-11,-57 C-5,-51 5,-51 11,-57", lerp(p["o"], "#301030", .55), 6)
+    write("slime-giant-body", giant_body(p), 130, 175)
+    write("slime-giant-nub", nub(p), 26, 26)
+    for name, art in faces(p, smile): write(f"slime-giant-{name}", move(art, 0, 82), 90, 50)
+    for name, art in chomps(p): write(f"slime-giant-{name}", group(art, "scale(.84)"), 110, 180)
+    write("lights", lights([(-104, -124), (-40, -116), (8, -138), (50, -158), (84, -142)], 0) + lights([(-121, -46), (-66, -22), (0, -34), (66, -22), (120, -56)], 2), 135, 165)
+    write("lights-end", lights([(0, 0), (18, 20), (44, 14)], 1), 62, 50)
+    write("star", path(star(24), fill="#ffd23f", stroke="#b07a00", stroke_width=5, stroke_linejoin="round", transform="translate(-10 -28) rotate(-10) scale(1.22)"), 50, 68)
 
 def slimes():
     for color, p in PALETTE.items():
@@ -457,5 +497,5 @@ def scenery():
 os.makedirs(OUT, exist_ok=True)
 for file in os.listdir(OUT):
     if file.endswith(".svg"): os.remove(os.path.join(OUT, file))
-slimes(); presents(); throwing(); scenery()
+slimes(); giant(); presents(); throwing(); scenery()
 print(len(os.listdir(OUT)), "files")

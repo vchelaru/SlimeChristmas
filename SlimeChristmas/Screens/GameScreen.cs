@@ -36,6 +36,7 @@ public partial class GameScreen : Screen
     private bool _isSpawning = true;
     private bool _isGameOver;
     private float _spawnTimer;
+    private float _giantTimer;
     private float _survivedSeconds;
     private float _gameOverSeconds;
     private int _slimeCount;
@@ -65,6 +66,7 @@ public partial class GameScreen : Screen
         // The reticle sits exactly under the pointer and replaces it.
         Engine.Game.IsMouseVisible = false;
         _spawnTimer = Tuning.Ramp.FirstSpawnSeconds;
+        _giantTimer = Tuning.Giant.FirstSpawnSeconds;
 
         _snowfall = Scenery.AddBackground(this);
         Layers.Add(TrackLayer);
@@ -134,7 +136,8 @@ public partial class GameScreen : Screen
     }
 
     /// <summary>A sort offset no other slime on screen has. All of them stay below <see cref="Present.SortOffset"/>.</summary>
-    public float NextSlimeSortOffset() => Present.SortOffset * (_slimeCount++ % 64) / 64f;
+    /// <param name="isBehind">Behind all others at the same depth, for one so big that it would hide them.</param>
+    public float NextSlimeSortOffset(bool isBehind) => Present.SortOffset * (isBehind ? 0.5f : 1 + _slimeCount++ % 64) / 66f;
 
     /// <summary>The first place at the slime's present that no other slime going for it has taken.</summary>
     public float ChooseSeat(Slime slime)
@@ -278,7 +281,7 @@ public partial class GameScreen : Screen
         foreach (var slime in _slimes.Instances)
         {
             if (slime.CanBeHit
-                && HitPrediction.WillHit(trajectory, slime.CenterAfter, Tuning.Throw.SnowballRadius + Tuning.Slime.HitRadius, out float time)
+                && HitPrediction.WillHit(trajectory, slime.CenterAfter, Tuning.Throw.SnowballRadius + slime.HitRadius, out float time)
                 && time < endTime)
             {
                 (first, endTime) = (slime, time);
@@ -298,7 +301,7 @@ public partial class GameScreen : Screen
             {
                 if (slime.CanBeHit
                     && SweptSphere.Touches(ball.Flight.PreviousPosition, ball.Flight.Position,
-                        slime.PreviousCenter, slime.Center, ball.Radius + Tuning.Slime.HitRadius, out float time)
+                        slime.PreviousCenter, slime.Center, ball.Radius + slime.HitRadius, out float time)
                     && time < firstTime)
                 {
                     hit = slime;
@@ -325,19 +328,33 @@ public partial class GameScreen : Screen
 
     private void UpdateSpawning(float seconds)
     {
+        _giantTimer -= seconds;
+        if (_giantTimer <= 0f)
+        {
+            _giantTimer = Tuning.Giant.SpawnInterval;
+            SpawnSomewhere(isGiant: true);
+        }
+
         var difficulty = Difficulty.At(_survivedSeconds, Tuning.Ramp);
         _spawnTimer -= seconds;
         if (_spawnTimer > 0f || _slimes.Count(slime => slime.IsActive) >= difficulty.MaxSlimes) return;
 
         _spawnTimer = difficulty.SpawnInterval;
+        SpawnSomewhere(isGiant: false);
+    }
+
+    private void SpawnSomewhere(bool isGiant)
+    {
         var tuning = Tuning.Slime;
         SpawnSlime(
             Engine.Random.Between(-tuning.SpawnHalfWidth, tuning.SpawnHalfWidth),
-            Engine.Random.Between(tuning.SpawnFarZ, tuning.SpawnNearZ));
+            Engine.Random.Between(tuning.SpawnFarZ, tuning.SpawnNearZ),
+            isGiant);
     }
 
-    private Slime SpawnSlime(float x, float z) => _slimes.Create(slime =>
+    private Slime SpawnSlime(float x, float z, bool isGiant = false) => _slimes.Create(slime =>
     {
+        slime.IsGiant = isGiant;
         slime.Game = this;
         slime.X = x;
         slime.Z = z;

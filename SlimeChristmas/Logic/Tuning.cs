@@ -7,6 +7,7 @@ public class Tuning
 {
     public required ThrowTuning Throw { get; init; }
     public required SlimeTuning Slime { get; init; }
+    public required GiantTuning Giant { get; init; }
     public required PresentTuning Present { get; init; }
     public required RampTuning Ramp { get; init; }
     public required RemoteTuning Remote { get; init; }
@@ -67,6 +68,16 @@ public class SlimeTuning
     public required float SpawnNearZ { get; init; }
     public required float SpawnFarZ { get; init; }
     public required float SpawnHalfWidth { get; init; }
+}
+
+/// <summary>Where the giant slime differs from the others.</summary>
+public class GiantTuning
+{
+    public required int Hits { get; init; }
+    public required float Size { get; init; }
+    public required float HitRadius { get; init; }
+    public required float FirstSpawnSeconds { get; init; }
+    public required float SpawnInterval { get; init; }
 }
 
 public class PresentTuning

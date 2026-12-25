@@ -144,6 +144,16 @@ public partial class GameScreen
                 var snowy = _slimes.Instances[0];
                 snowy.TakeHit(snowy.Center + new Vector3(8f, 4f, 0f));
                 break;
+            case 27:
+                _hud.ShowSceneLabel("GIANT");
+                PlaceSlime(0f, -245f, _presents[1], isGiant: true);
+                PlaceSlime(330f, -300f, _presents[2]);
+                break;
+            case 28:
+                _hud.ShowSceneLabel("GIANT, 9 HITS");
+                PlaceSlime(0f, -245f, _presents[1], isGiant: true);
+                for (int i = 0; i < 9; i++) _slimes.Instances[0].TakeHit(_slimes.Instances[0].Center);
+                break;
             case 17:
                 _hud.ShowSceneLabel("16 SLIMES");
                 for (int i = 0; i < 16; i++) PlaceSlime(-1000f + 133f * i, -2050f + 560f * (i % 4));
@@ -161,9 +171,9 @@ public partial class GameScreen
     private void Connect(int seat, Vector2 screenPosition) => _players[seat] =
         new PlayerSlot(_players[seat].Color, seat - 1f, new FixedAimInput(screenPosition)) { Reticles = _players[seat].Reticles };
 
-    private void PlaceSlime(float x, float z, Present? target = null)
+    private void PlaceSlime(float x, float z, Present? target = null, bool isGiant = false)
     {
-        var slime = SpawnSlime(x, z);
+        var slime = SpawnSlime(x, z, isGiant);
         slime.PlaceOnGround(x, z, target);
     }
 }

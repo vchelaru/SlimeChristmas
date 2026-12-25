@@ -34,6 +34,15 @@
     "spawnFarZ": -2400,
     "spawnHalfWidth": 1300
   },
+  // Hits stop it but don't push it back, except off a present.
+  "giant": {
+    "hits": 10,
+    // Compared to the other slimes. hitRadius does not follow it.
+    "size": 2,
+    "hitRadius": 100,
+    "firstSpawnSeconds": 40,
+    "spawnInterval": 30
+  },
   "present": {
     // How long one slime takes to eat a whole present. Two on it take half as long. Damage never heals.
     "secondsToEat": 6.0,
