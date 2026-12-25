@@ -67,14 +67,21 @@ def defeat():
     return thump + .38 * soften(pop, 4500)
 
 def chomp():
-    # Two quick crunches, the teeth going in and then meeting, over a dull bite.
-    t = time(.15)
-    second = np.maximum(0, t - .045)
-    crunch = soften(noise(slide(7000, 1500, t, 20), 3), 3200)
-    return crunch * (.7 * fade(t, .001, 90) + (t >= .045) * fade(second, .001, 45)) + .5 * square(slide(260, 110, t, 30), .3) * fade(t, .002, 40)
+    # Jaws slam into the box, then cardboard cracks and tears for as long as they close.
+    t = time(.3)
+    slam = sine(slide(240, 65, t, 22)) * fade(t, .002, 13)
+    growl = soften(square(slide(150, 60, t, 14), .35), 900) * fade(t, .002, 16)
+    # Many small breaks at random moments, most of them early.
+    random = np.random.default_rng(7)
+    cracks = np.zeros_like(t)
+    for start in np.concatenate([[0., .02], .015 + .2 * random.random(16) ** 1.4]):
+        since = t - start
+        cracks += random.uniform(.5, 1) * (since >= 0) * np.exp(-np.maximum(0, since) * random.uniform(90, 220))
+    tearing = soften(noise(slide(9000, 3000, t, 9), 5), 2400) * cracks * np.exp(-t * 7)
+    return .8 * slam + .7 * growl + 2.4 * tearing
 
 os.makedirs(OUT, exist_ok=True)
 write("throw", throw(), .45)
-write("chomp", chomp(), .55)
+write("chomp", chomp(), .8)
 write("hit", hit(), .95)
 write("defeat", defeat(), .95)
