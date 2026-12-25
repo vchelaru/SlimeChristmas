@@ -34,11 +34,10 @@ public class TrajectoryTests
     }
 
     [Fact]
-    public void GetPreview_FlownWithUnevenFrames_BallPassesEveryPointAndEndsOnTheLast()
+    public void PositionAt_FlownWithUnevenFrames_BallPassesEveryPointAndLandsOnTheLast()
     {
         var trajectory = ThrowAt(new Vector3(80f, 30f, 480f));
-        var preview = new Vector3[5];
-        trajectory.GetPreview(preview);
+        var preview = Enumerable.Range(0, 5).Select(i => trajectory.PositionAt(trajectory.LandTime * i / 4f)).ToArray();
 
         var closest = Enumerable.Repeat(float.MaxValue, 5).ToArray();
         var flight = new SnowballFlight(trajectory);

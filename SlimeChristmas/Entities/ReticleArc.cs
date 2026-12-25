@@ -9,33 +9,28 @@ using Color = Microsoft.Xna.Framework.Color;
 namespace SlimeChristmas.Entities;
 
 /// <summary>
-/// A player's predicted throw: the arc as a string of beads, reticles in the player's shape along it from
-/// the pointer on, and a target on the snow where it lands. Every piece has its own depth, so slimes and
-/// presents hide what passes behind them, and all of it is see-through, so players' arcs blend where they cross.
+/// A player's predicted throw: a faint dotted arc and a solid ring on the snow where it lands. Every dot has
+/// its own depth, so slimes and presents hide what passes behind them.
 /// </summary>
 public class ReticleArc : Entity
 {
-    private const int Count = 5;
     private const int MaxBeads = 60;
     private const int Samples = 160;
+
+    // The arc is only a guide. More solid than this and it hides the slime that the ring is under.
+    private const float BeadOpacity = 0.4f;
+
     private const float LandingRadius = 42f;
     private const float MinLandingScreenRadius = 26f;
 
-    // Reticle radius in the art, without its white edge.
-    private const float ArtRadius = 46f;
-    private const float Radius = 22f;
-    private const float MinScreenRadius = 8f;
+    // How flat the ring's art is, and how much its stroke adds to its radius.
+    private const float LandingFlatness = 0.25f;
+    private const float LandingStroke = 1.1f;
 
     // Close to the camera the arc would cover the presents, so it is drawn from partway to the pointer.
     private const float ArcStart = 0.35f;
 
-    // On a short throw the reticles are nearly at the same depth, so depth alone wouldn't tell them apart.
-    private static readonly float[] MaxScreenRadius = [23f, 17f, 14.5f, 12.5f, 11f];
-
-    private readonly SvgDrawing[] _reticles = new SvgDrawing[Count];
-    private readonly (Vector2 OnScreen, float Radius)[] _taken = new (Vector2, float)[Count];
     private readonly Circle[] _beads = new Circle[MaxBeads];
-    private readonly Circle[] _beadEdges = new Circle[MaxBeads];
     private SvgDrawing _landing = null!;
     private bool _isShown = true;
 
@@ -48,12 +43,7 @@ public class ReticleArc : Entity
     public override void CustomInitialize()
     {
         Layer = Game.WorldLayer;
-        for (int i = 0; i < MaxBeads; i++)
-        {
-            _beadEdges[i] = AddBead(new Color(255, 255, 255, 70));
-            _beads[i] = AddBead(new Color(Color, 140));
-        }
-        for (int i = 0; i < Count; i++) _reticles[i] = new SvgDrawing(Game, Game.WorldLayer);
+        for (int i = 0; i < MaxBeads; i++) _beads[i] = AddBead(new Color(Color, BeadOpacity));
         // On the snow, under everything that stands on it.
         _landing = new SvgDrawing(Game, Game.ShadowLayer);
     }
@@ -61,27 +51,13 @@ public class ReticleArc : Entity
     public void Show(Trajectory trajectory)
     {
         SetShown(true);
-        Span<Vector3> points = stackalloc Vector3[Count];
-        trajectory.GetPreview(points);
-        for (int i = 0; i < Count; i++)
-        {
-            float scale = World.ScaleAt(points[i].Z);
-            float screenRadius = Math.Clamp(Radius * scale, MinScreenRadius, MaxScreenRadius[i]);
-            var onScreen = World.ToScreen(points[i]);
-            // They also bunch up on screen there.
-            screenRadius = ReticleLayout.FitRadius(onScreen, screenRadius, MinScreenRadius, _taken.AsSpan(0, i));
-            _taken[i] = (onScreen, screenRadius);
-            _reticles[i].IsVisible = screenRadius > 0f;
-            _reticles[i].Begin(points[i], screenRadius / scale / ArtRadius);
-            _reticles[i].Draw(ArtLibrary.Get($"reticle-{Shape}"));
-            _reticles[i].End();
-        }
-
-        var landing = points[Count - 1];
-        _landing.Begin(landing with { Y = World.GroundY }, MathF.Max(LandingRadius, MinLandingScreenRadius / World.ScaleAt(landing.Z)) / 100f);
+        var landing = trajectory.PositionAt(trajectory.LandTime) with { Y = World.GroundY };
+        float scale = World.ScaleAt(landing.Z);
+        float radius = MathF.Max(LandingRadius, MinLandingScreenRadius / scale);
+        _landing.Begin(landing, radius / 100f);
         _landing.Draw(ArtLibrary.Get($"landing-{Shape}"));
         _landing.End();
-        ShowBeads(trajectory);
+        ShowBeads(trajectory, World.ToScreen(landing), radius * scale * LandingStroke);
     }
 
     public void Hide() => SetShown(false);
@@ -92,11 +68,10 @@ public class ReticleArc : Entity
         _isShown = isShown;
         IsVisible = isShown;
         _landing.IsVisible = isShown;
-        foreach (var reticle in _reticles) reticle.IsVisible = isShown;
     }
 
-    /// <summary>Beads at even distances on screen, leaving out those a reticle would cover.</summary>
-    private void ShowBeads(Trajectory trajectory)
+    /// <summary>Beads at even distances on screen, leaving out those that would touch the ring.</summary>
+    private void ShowBeads(Trajectory trajectory, Vector2 ringOnScreen, float ringRadius)
     {
         float start = MathF.Min(trajectory.AimTime * ArcStart, trajectory.LandTime);
         int used = 0;
@@ -113,21 +88,11 @@ public class ReticleArc : Entity
             float radius = Math.Clamp(3f * scale, 2.2f, 4.5f);
             if (sinceLast < radius * 3.4f) continue;
             sinceLast = 0f;
-            if (IsUnderReticle(onScreen, radius)) continue;
-            Place(_beadEdges[used], point, (radius + 1.6f) / scale);
-            Place(_beads[used], point, radius / scale);
-            used++;
+            var fromRing = (onScreen - ringOnScreen) / new Vector2(ringRadius + radius, ringRadius * LandingFlatness + radius);
+            if (fromRing.Length() < 1f) continue;
+            Place(_beads[used++], point, radius / scale);
         }
-        for (int i = 0; i < MaxBeads; i++) _beads[i].IsVisible = _beadEdges[i].IsVisible = i < used;
-    }
-
-    private bool IsUnderReticle(Vector2 onScreen, float radius)
-    {
-        foreach (var (center, reticleRadius) in _taken)
-        {
-            if (Vector2.Distance(center, onScreen) < reticleRadius * 1.15f + radius) return true;
-        }
-        return false;
+        for (int i = 0; i < MaxBeads; i++) _beads[i].IsVisible = i < used;
     }
 
     private Circle AddBead(Color color)

@@ -37,16 +37,4 @@ public readonly struct Trajectory
         position.Y -= 0.5f * _gravity * seconds * seconds;
         return position;
     }
-
-    /// <summary>Fills <paramref name="points"/> along the arc: the first is the aim point, the last the landing.</summary>
-    public void GetPreview(Span<Vector3> points)
-    {
-        float start = MathF.Min(AimTime, LandTime);
-        for (int i = 0; i < points.Length; i++)
-        {
-            // The ball falls faster and faster, so points evenly spaced in time bunch up near the first.
-            float along = MathF.Pow(i / (points.Length - 1f), 0.75f);
-            points[i] = PositionAt(i == points.Length - 1 ? LandTime : start + (LandTime - start) * along);
-        }
-    }
 }

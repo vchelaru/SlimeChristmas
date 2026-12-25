@@ -390,7 +390,7 @@ def throwing():
     for kind, (color, _) in RETICLES.items():
         write(f"reticle-{kind}", reticle(kind), 62, 62)
         write(f"landing-{kind}", ellipse(0, 0, 100, 100 * FLAT, fill="#fff", fill_opacity=.15, stroke="#fff", stroke_width=16, stroke_opacity=.4)
-              + ellipse(0, 0, 100, 100 * FLAT, fill="none", stroke=color, stroke_width=9, stroke_opacity=.8), 112, 38)
+              + ellipse(0, 0, 100, 100 * FLAT, fill="none", stroke=color, stroke_width=9), 112, 38)
     write("shadow", ellipse(0, 0, 100, 100 * FLAT, fill="#4f7fbd", opacity=.55), 100, 26)
     for i in range(4):
         write(f"track-{i}", ellipse(0, 0, 100, 100 * FLAT, fill="#a5c8e8", opacity=.75 - i * .18) + ellipse(0, 6, 80, 80 * FLAT * .8, fill="#d6e9f8", opacity=.9 - i * .2), 100, 26)
