@@ -82,10 +82,9 @@ public class GiantTuning
 
 public class PowerStarTuning
 {
-    public required float MinWaitSeconds { get; init; }
-    public required float MaxWaitSeconds { get; init; }
+    public required float AverageSeconds { get; init; }
+    public required float StaySeconds { get; init; }
     public required float Radius { get; init; }
-    public required float Speed { get; init; }
     public required float Y { get; init; }
     public required float Z { get; init; }
     public required float RapidFireSeconds { get; init; }

@@ -365,6 +365,7 @@ public class Slime : Entity, ISnowballTarget
         {
             _hasBurst = true;
             Game.SpawnPuff(Feet, 1.5f * PuffSize);
+            Game.DropStar(Center);
         }
 
         float tall = Math.Clamp(_stretch.Value, 0.1f, 1.5f);

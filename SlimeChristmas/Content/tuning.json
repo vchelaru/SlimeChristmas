@@ -45,11 +45,11 @@
   },
   // The star that gives rapid fire to the player who hits it.
   "powerStar": {
-    // It comes at a random time between these, counted from the start or from the last star.
-    "minWaitSeconds": 20,
-    "maxWaitSeconds": 40,
+    // Defeated slimes drop one at random, about this often on average.
+    "averageSeconds": 20,
+    // How long it can be hit before it goes away.
+    "staySeconds": 7,
     "radius": 85,
-    "speed": 260,
     "y": 10,
     "z": -400,
     "rapidFireSeconds": 12,

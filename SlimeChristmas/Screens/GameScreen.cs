@@ -37,7 +37,7 @@ public partial class GameScreen : Screen
     private bool _isSpawning = true;
     private bool _isGameOver;
     private float _spawnTimer;
-    private float _powerStarTimer;
+    private readonly StarDrops _starDrops = new();
     private float _survivedSeconds;
     private float _gameOverSeconds;
     private int _slimeCount;
@@ -79,7 +79,6 @@ public partial class GameScreen : Screen
         _slimes = new Factory<Slime>(this);
         _snowballs = new Factory<Snowball>(this);
         _powerStars = new Factory<PowerStar>(this);
-        _powerStarTimer = GetPowerStarWait();
         _puffs = new Factory<Puff>(this);
         _tracks = new Factory<Track>(this);
         CreatePresents();
@@ -108,6 +107,7 @@ public partial class GameScreen : Screen
         }
 
         _survivedSeconds += seconds;
+        _starDrops.Update(seconds);
         _hud.ShowTime(_survivedSeconds);
         if (_presents.Count == 0) EndGame();
         else if (_isSpawning) UpdateSpawning(seconds);
@@ -347,23 +347,20 @@ public partial class GameScreen : Screen
         star.Destroy();
     }
 
-    private float GetPowerStarWait() => Engine.Random.Between(Tuning.PowerStar.MinWaitSeconds, Tuning.PowerStar.MaxWaitSeconds);
+    /// <summary>A slime was defeated. Now and then a star pops out of it.</summary>
+    public void DropStar(Vector3 position)
+    {
+        if (_starDrops.ShouldDrop(Tuning.PowerStar.AverageSeconds, Engine.Random.NextDouble())) SpawnPowerStar(position);
+    }
 
-    private void SpawnPowerStar() => _powerStars.Create(star =>
+    private void SpawnPowerStar(Vector3 position) => _powerStars.Create(star =>
     {
         star.Game = this;
-        star.Direction = Engine.Random.Next(2) * 2 - 1;
+        star.Origin = position;
     });
 
     private void UpdateSpawning(float seconds)
     {
-        _powerStarTimer -= seconds;
-        if (_powerStarTimer <= 0f)
-        {
-            _powerStarTimer = GetPowerStarWait();
-            SpawnPowerStar();
-        }
-
         var difficulty = Difficulty.At(_survivedSeconds, Tuning.Ramp);
         _spawnTimer -= seconds;
         if (_spawnTimer > 0f || _slimes.Count(slime => slime.IsActive) >= difficulty.MaxSlimes) return;

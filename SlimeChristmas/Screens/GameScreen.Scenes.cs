@@ -159,9 +159,10 @@ public partial class GameScreen
                 break;
             case 29:
                 _hud.ShowSceneLabel("POWER STAR");
-                SpawnPowerStar();
+                _starDrops.Update(1000f);
                 PlaceSlime(-300f, -1000f);
-                PlaceSlime(250f, -700f, isGiant: true);
+                PlaceSlime(250f, -700f);
+                for (int i = 0; i < Tuning.Slime.Hits; i++) _slimes.Instances[0].TakeHit(_slimes.Instances[0].Center);
                 break;
             case 30:
                 _hud.ShowSceneLabel("RAPID FIRE FOR TWO");
