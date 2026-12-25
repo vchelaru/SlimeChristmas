@@ -37,6 +37,8 @@ def write(name, sound, peak):
     """peak is the loudest point, where 1 is as loud as a file can be."""
     tail = int(RATE * .01)
     sound[-tail:] *= np.linspace(1, 0, tail)
+    # Squeezing the spikes makes the rest louder.
+    sound = np.tanh(sound / np.abs(sound).max() * 2)
     sound = sound / np.abs(sound).max() * peak
     with wave.open(os.path.join(OUT, name + ".wav"), "wb") as file:
         file.setnchannels(1)
@@ -72,7 +74,7 @@ def chomp():
     return crunch * (.7 * fade(t, .001, 90) + (t >= .045) * fade(second, .001, 45)) + .5 * square(slide(260, 110, t, 30), .3) * fade(t, .002, 40)
 
 os.makedirs(OUT, exist_ok=True)
-write("throw", throw(), .25)
-write("chomp", chomp(), .4)
-write("hit", hit(), .7)
-write("defeat", defeat(), .7)
+write("throw", throw(), .45)
+write("chomp", chomp(), .55)
+write("hit", hit(), .95)
+write("defeat", defeat(), .95)

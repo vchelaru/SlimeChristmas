@@ -52,8 +52,8 @@
   },
   // From 0 (off) to 1.
   "audio": {
-    "musicVolume": 0.4,
-    "soundVolume": 0.8
+    "musicVolume": 0.5,
+    "soundVolume": 1.0
   },
   "ramp": {
     "firstSpawnSeconds": 1.0,
