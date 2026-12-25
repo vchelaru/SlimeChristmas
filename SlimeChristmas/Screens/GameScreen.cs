@@ -30,9 +30,8 @@ public partial class GameScreen : Screen
     private Factory<Track> _tracks = null!;
     private Snowfall _snowfall = null!;
     private Hud _hud = null!;
-    private SoundEffect _throwSound = null!;
-    private SoundEffect _hitSound = null!;
-    private SoundEffect _defeatSound = null!;
+    private readonly FrameSound _frameSound = new();
+    private Dictionary<GameSound, SoundEffect> _sounds = null!;
 
     private bool _isSpawning = true;
     private bool _isGameOver;
@@ -73,9 +72,7 @@ public partial class GameScreen : Screen
         Layers.Add(WorldLayer);
         Scenery.AddForeground(this);
         _hud = new Hud(this);
-        _throwSound = LoadSound("throw");
-        _hitSound = LoadSound("hit");
-        _defeatSound = LoadSound("defeat");
+        _sounds = Enum.GetValues<GameSound>().ToDictionary(sound => sound, sound => LoadSound(sound.ToString().ToLowerInvariant()));
 
         _slimes = new Factory<Slime>(this);
         _snowballs = new Factory<Snowball>(this);
@@ -97,6 +94,7 @@ public partial class GameScreen : Screen
         _snowfall.Update(seconds);
         ResolveSnowballs();
         UpdatePlayers(seconds);
+        if (_frameSound.Take() is { } sound) Engine.Audio.Play(_sounds[sound]);
         _presents.RemoveAll(present => present.IsEaten);
 
         if (_isGameOver)
@@ -255,7 +253,7 @@ public partial class GameScreen : Screen
 
             if (isThrowing && !_isGameOver)
             {
-                Engine.Audio.Play(_throwSound);
+                _frameSound.Request(GameSound.Throw);
                 _snowballs.Create(ball =>
                 {
                     ball.Game = this;
@@ -309,7 +307,7 @@ public partial class GameScreen : Screen
             {
                 var impact = Vector3.Lerp(ball.Flight.PreviousPosition, ball.Flight.Position, firstTime);
                 hit.TakeHit(impact);
-                Engine.Audio.Play(hit.State == SlimeState.Defeated ? _defeatSound : _hitSound);
+                _frameSound.Request(hit.State == SlimeState.Defeated ? GameSound.Defeat : GameSound.Hit);
                 ball.Player.Input?.Rumble();
                 SpawnPuff(impact, 1f);
                 ball.Destroy();
