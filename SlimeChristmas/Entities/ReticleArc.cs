@@ -9,9 +9,9 @@ using Color = Microsoft.Xna.Framework.Color;
 namespace SlimeChristmas.Entities;
 
 /// <summary>
-/// A player's predicted throw: a faint dotted arc, and a solid ring around what it will hit or
-/// else on the snow where it lands. Every dot has
-/// its own depth, so slimes and presents hide what passes behind them.
+/// A player's predicted throw: a faint dotted arc, a solid ring on the snow where it would
+/// land, and a second ring around what it will hit, if anything. Every dot has its own depth, so
+/// slimes and presents hide what passes behind them.
 /// </summary>
 public class ReticleArc : Entity
 {
@@ -65,7 +65,16 @@ public class ReticleArc : Entity
     public void Show(Trajectory trajectory, ISnowballTarget? target, float endTime)
     {
         SetShown(true);
-        _landing.IsVisible = target == null;
+
+        var landing = trajectory.PositionAt(trajectory.LandTime) with { Y = World.GroundY };
+        float scale = World.ScaleAt(landing.Z);
+        float radius = MathF.Max(LandingRadius, MinLandingScreenRadius / scale);
+        _landing.Begin(landing, radius / 100f);
+        _landing.Draw(ArtLibrary.Get($"landing-{Shape}"));
+        _landing.End();
+        var dotsEnd = World.ToScreen(landing);
+        var dotsEndRadius = radius * scale * LandingStroke * new Vector2(1f, LandingFlatness);
+
         _hit.IsVisible = target != null;
         if (target != null)
         {
@@ -75,17 +84,11 @@ public class ReticleArc : Entity
             _hit.Begin(center, hitRadius / 100f, sortOffset: HitSortOffset);
             _hit.Draw(ArtLibrary.Get($"hit-{Shape}"));
             _hit.End();
-            ShowBeads(trajectory, endTime, World.ToScreen(center), new Vector2(hitRadius * hitScale * HitStroke));
-            return;
+            dotsEnd = World.ToScreen(center);
+            dotsEndRadius = new Vector2(hitRadius * hitScale * HitStroke);
         }
 
-        var landing = trajectory.PositionAt(trajectory.LandTime) with { Y = World.GroundY };
-        float scale = World.ScaleAt(landing.Z);
-        float radius = MathF.Max(LandingRadius, MinLandingScreenRadius / scale);
-        _landing.Begin(landing, radius / 100f);
-        _landing.Draw(ArtLibrary.Get($"landing-{Shape}"));
-        _landing.End();
-        ShowBeads(trajectory, endTime, World.ToScreen(landing), radius * scale * LandingStroke * new Vector2(1f, LandingFlatness));
+        ShowBeads(trajectory, endTime, dotsEnd, dotsEndRadius);
     }
 
     public void Hide() => SetShown(false);
