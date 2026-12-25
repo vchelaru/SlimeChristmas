@@ -1,4 +1,3 @@
-using System.Numerics;
 using FlatRedBall2;
 using SlimeChristmas.Art;
 using Color = Microsoft.Xna.Framework.Color;
@@ -18,8 +17,9 @@ public static class Scenery
         screen.Camera.BackgroundColor = new Color(92, 195, 238);
         var layer = new Layer("Background");
         screen.Layers.Add(layer);
-        Add(screen, layer, "sky", World.HorizonY, SkyScale);
-        Add(screen, layer, "field", World.HorizonY, 1f);
+        var picture = new StillPicture(screen, layer);
+        picture.Add(ArtLibrary.Get("sky"), World.HorizonY, SkyScale);
+        picture.Add(ArtLibrary.Get("field"), World.HorizonY, 1f);
         return new Snowfall(screen);
     }
 
@@ -28,14 +28,6 @@ public static class Scenery
     {
         var layer = new Layer("Foreground");
         screen.Layers.Add(layer);
-        Add(screen, layer, "snow-front", screen.Camera.Bottom, 1f);
-    }
-
-    private static void Add(Screen screen, Layer layer, string art, float y, float scale)
-    {
-        var drawing = new SvgDrawing(screen, layer);
-        drawing.Begin(new Vector3(0f, y, 0f), scale);
-        drawing.Draw(ArtLibrary.Get(art));
-        drawing.End();
+        new StillPicture(screen, layer).Add(ArtLibrary.Get("snow-front"), screen.Camera.Bottom, 1f);
     }
 }

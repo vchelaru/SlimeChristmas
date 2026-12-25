@@ -19,6 +19,9 @@ public class Game1 : Game
     public Game1()
     {
         _graphics = new GraphicsDeviceManager(this) { GraphicsProfile = GraphicsProfile.HiDef };
+        // StillPicture draws into a texture in the middle of a frame, which must not erase the frame.
+        _graphics.PreparingDeviceSettings += (_, args) =>
+            args.GraphicsDeviceInformation.PresentationParameters.RenderTargetUsage = RenderTargetUsage.PreserveContents;
         Content.RootDirectory = "Content";
         Window.Title = "Slime Christmas";
 
