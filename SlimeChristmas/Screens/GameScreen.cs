@@ -18,7 +18,7 @@ public partial class GameScreen : Screen
     private const string BestTimesKey = "best-times.json";
 
     // Long enough that a throw in progress when the last present goes doesn't restart the game.
-    private const float RestartDelaySeconds = 0.7f;
+    private const float RestartDelaySeconds = 5f;
 
     private static readonly float[] SeatX = [0f, -44f, 44f];
 
