@@ -36,7 +36,6 @@ public partial class GameScreen : Screen
     private bool _isSpawning = true;
     private bool _isGameOver;
     private float _spawnTimer;
-    private float _giantTimer;
     private float _survivedSeconds;
     private float _gameOverSeconds;
     private int _slimeCount;
@@ -66,7 +65,6 @@ public partial class GameScreen : Screen
         // The reticle sits exactly under the pointer and replaces it.
         Engine.Game.IsMouseVisible = false;
         _spawnTimer = Tuning.Ramp.FirstSpawnSeconds;
-        _giantTimer = Tuning.Giant.FirstSpawnSeconds;
 
         _snowfall = Scenery.AddBackground(this);
         Layers.Add(TrackLayer);
@@ -328,28 +326,16 @@ public partial class GameScreen : Screen
 
     private void UpdateSpawning(float seconds)
     {
-        _giantTimer -= seconds;
-        if (_giantTimer <= 0f)
-        {
-            _giantTimer = Tuning.Giant.SpawnInterval;
-            SpawnSomewhere(isGiant: true);
-        }
-
         var difficulty = Difficulty.At(_survivedSeconds, Tuning.Ramp);
         _spawnTimer -= seconds;
         if (_spawnTimer > 0f || _slimes.Count(slime => slime.IsActive) >= difficulty.MaxSlimes) return;
 
         _spawnTimer = difficulty.SpawnInterval;
-        SpawnSomewhere(isGiant: false);
-    }
-
-    private void SpawnSomewhere(bool isGiant)
-    {
         var tuning = Tuning.Slime;
         SpawnSlime(
             Engine.Random.Between(-tuning.SpawnHalfWidth, tuning.SpawnHalfWidth),
             Engine.Random.Between(tuning.SpawnFarZ, tuning.SpawnNearZ),
-            isGiant);
+            isGiant: Engine.Random.NextDouble() < Tuning.Giant.Chance);
     }
 
     private Slime SpawnSlime(float x, float z, bool isGiant = false) => _slimes.Create(slime =>

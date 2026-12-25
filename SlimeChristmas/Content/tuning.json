@@ -40,8 +40,8 @@
     // Compared to the other slimes. hitRadius does not follow it.
     "size": 2,
     "hitRadius": 100,
-    "firstSpawnSeconds": 40,
-    "spawnInterval": 30
+    // How likely each new slime is to be a giant: 0.05 is 5%.
+    "chance": 0.05
   },
   "present": {
     // How long one slime takes to eat a whole present. Two on it take half as long. Damage never heals.

@@ -76,8 +76,7 @@ public class GiantTuning
     public required int Hits { get; init; }
     public required float Size { get; init; }
     public required float HitRadius { get; init; }
-    public required float FirstSpawnSeconds { get; init; }
-    public required float SpawnInterval { get; init; }
+    public required float Chance { get; init; }
 }
 
 public class PresentTuning
