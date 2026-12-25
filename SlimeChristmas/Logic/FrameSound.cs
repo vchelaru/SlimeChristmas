@@ -1,7 +1,7 @@
 namespace SlimeChristmas.Logic;
 
 /// <summary>From least to most important.</summary>
-public enum GameSound { Chomp, Throw, Hit, Defeat }
+public enum GameSound { Chomp, Throw, Hit, Defeat, PowerUp }
 
 /// <summary>Picks the most important sound of each frame, so that several at once don't get loud.</summary>
 public class FrameSound

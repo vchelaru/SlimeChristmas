@@ -80,8 +80,17 @@ def chomp():
     tearing = soften(noise(slide(9000, 3000, t, 9), 5), 2400) * cracks * np.exp(-t * 7)
     return .8 * slam + .7 * growl + 2.4 * tearing
 
+def powerup():
+    # Five quick notes going up, the last one ringing out.
+    t = time(.6)
+    step = np.minimum(4, (t / .065).astype(int))
+    pitch = np.array([523.25, 659.25, 783.99, 1046.5, 1318.5])[step]
+    since = t - step * .065
+    return soften(square(pitch, .25) + .5 * sine(pitch), 6000) * np.minimum(1, since / .003) * np.exp(-since * np.where(step < 4, 6, 8))
+
 os.makedirs(OUT, exist_ok=True)
 write("throw", throw(), .45)
 write("chomp", chomp(), .8)
+write("powerup", powerup(), .8)
 write("hit", hit(), .95)
 write("defeat", defeat(), .95)

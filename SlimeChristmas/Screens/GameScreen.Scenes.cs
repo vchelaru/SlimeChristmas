@@ -23,8 +23,11 @@ public partial class GameScreen
             Music = MediaPlayer.State.ToString(),
             Sounds = _sounds.Values.Select(sound => Engine.Audio.IsPlaying(sound)).ToArray(),
             Presents = _presents.Count,
+            Rapid = _players.Select(player => player.RapidSeconds).ToArray(),
+            Balls = _snowballs.Instances.Count,
+            Stars = _powerStars.Instances.Select(star => new { star.X, star.Y }).ToArray(),
             Damage = _presents.Select(present => present.Damage).ToArray(),
-            Predicted = _players.Select(p => p.Input is { IsAiming: true } && PredictHit(p.GetTrajectory(_players.Count(o => o.IsConnected) == 1, Tuning.Throw), out _) is { } s ? _slimes.Instances.ToList().IndexOf(s) : -1).ToArray(),
+            Predicted = _players.Select(p => p.Input is { IsAiming: true } && PredictHit(p.GetTrajectory(_players.Count(o => o.IsConnected) == 1, Tuning.Throw), out _) is Slime s ? _slimes.Instances.ToList().IndexOf(s) : -1).ToArray(),
             Slimes = _slimes.Instances.Select(s => new { s.X, s.Y, s.Z, State = s.State.ToString(), s.HitsLeft }).ToArray(),
         });
     }
@@ -153,6 +156,19 @@ public partial class GameScreen
                 _hud.ShowSceneLabel("GIANT, 9 HITS");
                 PlaceSlime(0f, -245f, _presents[1], isGiant: true);
                 for (int i = 0; i < 9; i++) _slimes.Instances[0].TakeHit(_slimes.Instances[0].Center);
+                break;
+            case 29:
+                _hud.ShowSceneLabel("POWER STAR");
+                SpawnPowerStar();
+                PlaceSlime(-300f, -1000f);
+                PlaceSlime(250f, -700f, isGiant: true);
+                break;
+            case 30:
+                _hud.ShowSceneLabel("RAPID FIRE FOR TWO");
+                Connect(1, new Vector2(0.52f, 0.4f));
+                Connect(2, new Vector2(0.72f, 0.45f));
+                _players[1].StartRapidFire(12f);
+                _players[2].StartRapidFire(7f);
                 break;
             case 17:
                 _hud.ShowSceneLabel("16 SLIMES");

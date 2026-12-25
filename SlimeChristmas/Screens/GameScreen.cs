@@ -26,6 +26,7 @@ public partial class GameScreen : Screen
     private readonly List<Present> _presents = [];
     private Factory<Slime> _slimes = null!;
     private Factory<Snowball> _snowballs = null!;
+    private Factory<PowerStar> _powerStars = null!;
     private Factory<Puff> _puffs = null!;
     private Factory<Track> _tracks = null!;
     private Snowfall _snowfall = null!;
@@ -36,6 +37,7 @@ public partial class GameScreen : Screen
     private bool _isSpawning = true;
     private bool _isGameOver;
     private float _spawnTimer;
+    private float _powerStarTimer;
     private float _survivedSeconds;
     private float _gameOverSeconds;
     private int _slimeCount;
@@ -76,6 +78,8 @@ public partial class GameScreen : Screen
 
         _slimes = new Factory<Slime>(this);
         _snowballs = new Factory<Snowball>(this);
+        _powerStars = new Factory<PowerStar>(this);
+        _powerStarTimer = GetPowerStarWait();
         _puffs = new Factory<Puff>(this);
         _tracks = new Factory<Track>(this);
         CreatePresents();
@@ -235,8 +239,10 @@ public partial class GameScreen : Screen
     private void UpdatePlayers(float seconds)
     {
         bool isAlone = _players.Count(player => player.IsConnected) == 1;
-        foreach (var player in _players)
+        for (int i = 0; i < _players.Length; i++)
         {
+            var player = _players[i];
+            _hud.ShowRapidFire(i, player.IsConnected && !_isGameOver ? player.RapidSeconds : 0f, Tuning.PowerStar.RapidFireSeconds, player.Color, isAlone ? 0f : (i - 1) * 290f);
             if (!player.IsConnected)
             {
                 player.Reticles.Hide();
@@ -244,7 +250,7 @@ public partial class GameScreen : Screen
             }
 
             if (_isGameOver && _gameOverSeconds >= RestartDelaySeconds && player.Input!.WasFirePressed) RestartScreen();
-            bool isThrowing = player.TryThrow(seconds, Tuning.Throw);
+            bool isThrowing = player.TryThrow(seconds, Tuning);
             if (!player.Input!.IsAiming)
             {
                 player.Reticles.Hide();
@@ -270,19 +276,21 @@ public partial class GameScreen : Screen
         }
     }
 
-    /// <summary>The slime that a snowball thrown now hits first, or null when it lands on the snow.</summary>
+    private IEnumerable<ISnowballTarget> Targets => _slimes.Instances.Concat<ISnowballTarget>(_powerStars.Instances);
+
+    /// <summary>What a snowball thrown now hits first, or null when it lands on the snow.</summary>
     /// <param name="endTime">Seconds until it hits or lands.</param>
-    private Slime? PredictHit(Trajectory trajectory, out float endTime)
+    private ISnowballTarget? PredictHit(Trajectory trajectory, out float endTime)
     {
-        Slime? first = null;
+        ISnowballTarget? first = null;
         endTime = trajectory.LandTime;
-        foreach (var slime in _slimes.Instances)
+        foreach (var target in Targets)
         {
-            if (slime.CanBeHit
-                && HitPrediction.WillHit(trajectory, slime.CenterAfter, Tuning.Throw.SnowballRadius + slime.HitRadius, out float time)
+            if (target.CanBeHit
+                && HitPrediction.WillHit(trajectory, target.CenterAfter, Tuning.Throw.SnowballRadius + target.HitRadius, out float time)
                 && time < endTime)
             {
-                (first, endTime) = (slime, time);
+                (first, endTime) = (target, time);
             }
         }
         return first;
@@ -293,16 +301,16 @@ public partial class GameScreen : Screen
         // Enumerating a factory walks a copy, so destroying as we go is safe.
         foreach (var ball in _snowballs)
         {
-            Slime? hit = null;
+            ISnowballTarget? hit = null;
             float firstTime = float.MaxValue;
-            foreach (var slime in _slimes.Instances)
+            foreach (var target in Targets)
             {
-                if (slime.CanBeHit
+                if (target.CanBeHit
                     && SweptSphere.Touches(ball.Flight.PreviousPosition, ball.Flight.Position,
-                        slime.PreviousCenter, slime.Center, ball.Radius + slime.HitRadius, out float time)
+                        target.PreviousCenter, target.Center, ball.Radius + target.HitRadius, out float time)
                     && time < firstTime)
                 {
-                    hit = slime;
+                    hit = target;
                     firstTime = time;
                 }
             }
@@ -310,8 +318,15 @@ public partial class GameScreen : Screen
             if (hit != null)
             {
                 var impact = Vector3.Lerp(ball.Flight.PreviousPosition, ball.Flight.Position, firstTime);
-                hit.TakeHit(impact);
-                _frameSound.Request(hit.State == SlimeState.Defeated ? GameSound.Defeat : GameSound.Hit);
+                if (hit is Slime slime)
+                {
+                    slime.TakeHit(impact);
+                    _frameSound.Request(slime.State == SlimeState.Defeated ? GameSound.Defeat : GameSound.Hit);
+                }
+                else if (hit is PowerStar star)
+                {
+                    CollectPowerStar(star, ball.Player);
+                }
                 ball.Player.Input?.Rumble();
                 SpawnPuff(impact, 1f);
                 ball.Destroy();
@@ -324,8 +339,31 @@ public partial class GameScreen : Screen
         }
     }
 
+    private void CollectPowerStar(PowerStar star, PlayerSlot player)
+    {
+        player.StartRapidFire(Tuning.PowerStar.RapidFireSeconds);
+        _frameSound.Request(GameSound.PowerUp);
+        SpawnPuff(star.Center, 1.8f, "star");
+        star.Destroy();
+    }
+
+    private float GetPowerStarWait() => Engine.Random.Between(Tuning.PowerStar.MinWaitSeconds, Tuning.PowerStar.MaxWaitSeconds);
+
+    private void SpawnPowerStar() => _powerStars.Create(star =>
+    {
+        star.Game = this;
+        star.Direction = Engine.Random.Next(2) * 2 - 1;
+    });
+
     private void UpdateSpawning(float seconds)
     {
+        _powerStarTimer -= seconds;
+        if (_powerStarTimer <= 0f)
+        {
+            _powerStarTimer = GetPowerStarWait();
+            SpawnPowerStar();
+        }
+
         var difficulty = Difficulty.At(_survivedSeconds, Tuning.Ramp);
         _spawnTimer -= seconds;
         if (_spawnTimer > 0f || _slimes.Count(slime => slime.IsActive) >= difficulty.MaxSlimes) return;

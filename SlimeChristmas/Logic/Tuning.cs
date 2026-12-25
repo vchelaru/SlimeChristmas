@@ -9,6 +9,7 @@ public class Tuning
     public required SlimeTuning Slime { get; init; }
     public required GiantTuning Giant { get; init; }
     public required PresentTuning Present { get; init; }
+    public required PowerStarTuning PowerStar { get; init; }
     public required RampTuning Ramp { get; init; }
     public required RemoteTuning Remote { get; init; }
     public required AudioTuning Audio { get; init; }
@@ -77,6 +78,18 @@ public class GiantTuning
     public required float Size { get; init; }
     public required float HitRadius { get; init; }
     public required float Chance { get; init; }
+}
+
+public class PowerStarTuning
+{
+    public required float MinWaitSeconds { get; init; }
+    public required float MaxWaitSeconds { get; init; }
+    public required float Radius { get; init; }
+    public required float Speed { get; init; }
+    public required float Y { get; init; }
+    public required float Z { get; init; }
+    public required float RapidFireSeconds { get; init; }
+    public required float RapidCooldownSeconds { get; init; }
 }
 
 public class PresentTuning

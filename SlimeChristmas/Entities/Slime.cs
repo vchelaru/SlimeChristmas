@@ -8,7 +8,7 @@ using SlimeChristmas.Screens;
 namespace SlimeChristmas.Entities;
 
 /// <summary>Position is where the slime touches the ground (or the present it sits on).</summary>
-public class Slime : Entity
+public class Slime : Entity, ISnowballTarget
 {
     private const float BodyHeight = 74f;
     private const float PopHeight = 90f;

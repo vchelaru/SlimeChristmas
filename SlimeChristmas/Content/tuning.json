@@ -43,6 +43,19 @@
     // How likely each new slime is to be a giant: 0.05 is 5%.
     "chance": 0.05
   },
+  // The star that gives rapid fire to the player who hits it.
+  "powerStar": {
+    // It comes at a random time between these, counted from the start or from the last star.
+    "minWaitSeconds": 20,
+    "maxWaitSeconds": 40,
+    "radius": 85,
+    "speed": 260,
+    "y": 10,
+    "z": -400,
+    "rapidFireSeconds": 12,
+    // Between two snowballs: 0.1 is ten a second.
+    "rapidCooldownSeconds": 0.1
+  },
   "present": {
     // How long one slime takes to eat a whole present. Two on it take half as long. Damage never heals.
     "secondsToEat": 6.0,

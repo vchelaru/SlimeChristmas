@@ -13,7 +13,7 @@ public class PlayerSlot(Color color, float seat, IAimInput? input)
     /// <summary>The names of the seats' reticle art, from left to right.</summary>
     public static readonly string[] Shapes = ["star", "bell", "flake"];
 
-    private float _cooldown;
+    private readonly ThrowTimer _throwTimer = new();
 
     public Color Color { get; } = color;
     public IAimInput? Input => input is { IsConnected: true } ? input : null;
@@ -27,12 +27,12 @@ public class PlayerSlot(Color color, float seat, IAimInput? input)
         World.PointOnPlane(Input!.ScreenPosition, tuning.AimPlaneZ),
         tuning.Speed, tuning.Gravity, World.GroundY);
 
-    /// <summary>Counts down the cooldown and returns whether a snowball leaves this frame.</summary>
-    public bool TryThrow(float seconds, ThrowTuning tuning)
-    {
-        _cooldown -= seconds;
-        if (_cooldown > 0f || !Input!.WasFirePressed) return false;
-        _cooldown = tuning.CooldownSeconds;
-        return true;
-    }
+    /// <summary>How much longer snowballs leave by themselves.</summary>
+    public float RapidSeconds => _throwTimer.RapidSeconds;
+
+    public void StartRapidFire(float seconds) => _throwTimer.StartRapidFire(seconds);
+
+    /// <summary>Lets time pass and returns whether a snowball leaves this frame.</summary>
+    public bool TryThrow(float seconds, Tuning tuning) =>
+        _throwTimer.Update(seconds, Input!.WasFirePressed, tuning.Throw.CooldownSeconds, tuning.PowerStar.RapidCooldownSeconds);
 }

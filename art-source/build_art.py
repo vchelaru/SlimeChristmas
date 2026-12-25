@@ -456,6 +456,12 @@ COTTAGE = ('<rect x="-62" y="-60" width="124" height="66" fill="#e9a06c"/><rect 
            + path("M-86,-54 C-60,-70 -30,-112 0,-118 C30,-112 60,-70 86,-54 C70,-42 60,-56 46,-48 C30,-42 20,-56 0,-48 C-20,-42 -34,-56 -48,-48 C-64,-42 -74,-44 -86,-54Z", fill="#fff") + ellipse(40, -130, 16, 7, fill="#fff")
            + "".join(circle(44 + i * 9, -150 - i * 20, 8 + i * 4, fill="#fff", opacity=.8 - i * .2) for i in range(3)))
 
+def power_star():
+    # The same star three times, smaller each time, with rounded points.
+    def layer(r, color, edge, width, **k): return path(star(r, .55), fill=color, stroke=edge, stroke_width=width, stroke_linejoin="round", **k)
+    write("power-star", circle(0, 0, 112, fill="#fff6c2", opacity=.55) + layer(88, "#ffc21f", "#b36b00", 26) + layer(88, "#ffc21f", "#ffc21f", 13)
+          + layer(60, "#ffe26b", "#ffe26b", 10) + ellipse(-24, -26, 13, 7, fill="#fff", opacity=.95, transform="rotate(-40 -24 -26)") + circle(-38, -8, 5, fill="#fff", opacity=.95), 116, 116)
+
 def scenery():
     # Mockup coordinates: 1920 wide with the horizon at 345.
     defs = (linear("sky", 0, 1080, [(0, "#5cc3ee"), (.7, "#bdeaf8"), (1, "#fff3dc")]) + linear("hill1", 170, 340, [(0, "#a9d6ee"), (1, "#dff3fb")]) + linear("hill2", 240, 350, [(0, "#cfeaf6"), (1, "#f4fbff")])
@@ -497,5 +503,5 @@ def scenery():
 os.makedirs(OUT, exist_ok=True)
 for file in os.listdir(OUT):
     if file.endswith(".svg"): os.remove(os.path.join(OUT, file))
-slimes(); giant(); presents(); throwing(); scenery()
+slimes(); giant(); presents(); throwing(); power_star(); scenery()
 print(len(os.listdir(OUT)), "files")

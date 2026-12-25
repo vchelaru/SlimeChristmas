@@ -9,7 +9,7 @@ using Color = Microsoft.Xna.Framework.Color;
 namespace SlimeChristmas.Entities;
 
 /// <summary>
-/// A player's predicted throw: a faint dotted arc, and a solid ring around the slime it will hit or
+/// A player's predicted throw: a faint dotted arc, and a solid ring around what it will hit or
 /// else on the snow where it lands. Every dot has
 /// its own depth, so slimes and presents hide what passes behind them.
 /// </summary>
@@ -60,9 +60,9 @@ public class ReticleArc : Entity
         _hit = new SvgDrawing(Game, Game.WorldLayer);
     }
 
-    /// <param name="target">The slime that the throw will hit, if any.</param>
-    /// <param name="endTime">Seconds after the throw at which it hits the slime or lands.</param>
-    public void Show(Trajectory trajectory, Slime? target, float endTime)
+    /// <param name="target">What the throw will hit, if any.</param>
+    /// <param name="endTime">Seconds after the throw at which it hits the target or lands.</param>
+    public void Show(Trajectory trajectory, ISnowballTarget? target, float endTime)
     {
         SetShown(true);
         _landing.IsVisible = target == null;

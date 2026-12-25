@@ -19,10 +19,13 @@ public class Hud
     public static readonly Color TextColor = new(179, 51, 107);
     public static readonly Color EdgeColor = new(255, 143, 184);
 
+    private const float RapidFireWidth = 270f;
+
     private readonly RectangleRuntime _timePill;
     private readonly TextRuntime _time;
     private readonly TextRuntime _sceneLabel;
     private readonly RectangleRuntime _scenePill;
+    private readonly (RectangleRuntime Pill, RectangleRuntime Bar, TextRuntime Text)[] _rapidFire = new (RectangleRuntime, RectangleRuntime, TextRuntime)[3];
     private readonly RectangleRuntime _pausedPill;
     private readonly RectangleRuntime _panel;
     private readonly SvgDrawing _hero;
@@ -41,6 +44,18 @@ public class Hud
         _time = AddCenteredText(_timePill, 36);
         _time.Text = "0:00.0";
         screen.Add(_timePill, layer);
+
+        for (int i = 0; i < _rapidFire.Length; i++)
+        {
+            var pill = CreatePill(RapidFireWidth, 40f, 20f);
+            pill.Anchor(Anchor.Top);
+            pill.Y = 78f;
+            pill.Visible = false;
+            var bar = new RectangleRuntime { X = 5f, Y = 5f, Height = 30f, CornerRadius = 15f, IsFilled = true, StrokeWidth = 0f };
+            pill.Children.Add(bar);
+            _rapidFire[i] = (pill, bar, AddCenteredText(pill, 22));
+            screen.Add(pill, layer);
+        }
 
         _pausedPill = CreatePill(420f, 150f, 75f);
         _pausedPill.Anchor(Anchor.Center);
@@ -91,6 +106,21 @@ public class Hud
         string text = BestTimes.Format(seconds);
         // Assigning Text re-parses it even when it is the same.
         if (_time.Text != text) _time.Text = text;
+    }
+
+    /// <summary>Shows how much rapid fire a player has left, or nothing when there is none.</summary>
+    /// <param name="offsetX">From the middle of the screen.</param>
+    public void ShowRapidFire(int player, float seconds, float totalSeconds, Color color, float offsetX)
+    {
+        var (pill, bar, text) = _rapidFire[player];
+        pill.Visible = seconds > 0f;
+        if (seconds <= 0f) return;
+
+        pill.X = offsetX;
+        bar.FillColor = Color.Lerp(color, Color.White, 0.5f);
+        bar.Width = MathF.Max(30f, (RapidFireWidth - 10f) * MathF.Min(1f, seconds / totalSeconds));
+        string label = $"Snowball frenzy!  {MathF.Ceiling(seconds)}";
+        if (text.Text != label) text.Text = label;
     }
 
     public void ShowPaused(bool isPaused) => _pausedPill.Visible = isPaused;
